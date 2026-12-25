@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -914,7 +916,41 @@ fun HomeScreen(
         state = lazylistState,
         contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues()
       ) {
-        item {
+        item(key = "home_search_bar") {
+          androidx.compose.foundation.layout.Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+              Modifier.fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f))
+                .border(
+                  1.dp,
+                  MaterialTheme.colorScheme.outlineVariant,
+                  RoundedCornerShape(999.dp),
+                )
+                .clickable { navController.navigate("search_input") { launchSingleTop = true } }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+          ) {
+            Icon(
+              painter = painterResource(R.drawable.search),
+              contentDescription = stringResource(R.string.search),
+              tint = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+              text = "Search songs, artists, Telugu, Hindi...",
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.weight(1f),
+            )
+          }
+        }
+
+        item(key = "home_suggestion_chips") {
           ChipsRow(
             chips =
               homePage

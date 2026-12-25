@@ -6,6 +6,7 @@ import androidx.media3.common.util.UnstableApi
 import echo.music.iad1tya.eq.audio.CustomEqualizerAudioProcessor
 import echo.music.iad1tya.eq.data.ParametricEQ
 import echo.music.iad1tya.eq.data.SavedEQProfile
+import java.util.concurrent.CopyOnWriteArrayList
 import javax.inject.Inject
 import javax.inject.Singleton
 import timber.log.Timber
@@ -14,7 +15,7 @@ import timber.log.Timber
 class EqualizerService @Inject constructor() {
 
   @SuppressLint("UnsafeOptInUsageError")
-  private val audioProcessors = mutableListOf<CustomEqualizerAudioProcessor>()
+  private val audioProcessors = CopyOnWriteArrayList<CustomEqualizerAudioProcessor>()
   private var pendingProfile: SavedEQProfile? = null
   private var shouldDisable: Boolean = false
 

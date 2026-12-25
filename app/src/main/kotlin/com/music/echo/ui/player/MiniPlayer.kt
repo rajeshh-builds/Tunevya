@@ -456,7 +456,8 @@ private fun NewMiniPlayer(progressState: ProgressState, modifier: Modifier = Mod
       MiniPlayerBackgroundLayer(
         style = miniPlayerBackground,
         mediaMetadata = mediaMetadata,
-        gradientColors = gradientColors
+        gradientColors = gradientColors,
+        isPlaying = effectiveIsPlaying
       )
 
       Row(
@@ -535,18 +536,23 @@ private fun NewMiniPlayerThumbnail(
   val trackColor = outlineColor.copy(alpha = 0.2f)
   val strokeWidth = 3.dp
 
-  // Interactive Vinyl Spinning Rotation
-  val infiniteTransition = rememberInfiniteTransition(label = "miniPlayerVinylRotation")
-  val rotationAngle by infiniteTransition.animateFloat(
-    initialValue = 0f,
-    targetValue = 360f,
-    animationSpec = infiniteRepeatable(
-      animation = tween(durationMillis = 8000, easing = LinearEasing),
-      repeatMode = RepeatMode.Restart
-    ),
-    label = "vinylAngle"
-  )
-  val currentRotation = if (isPlaying) rotationAngle else 0f
+  // Interactive Vinyl Spinning Rotation (only while playing)
+  val currentRotation =
+    if (isPlaying) {
+      val infiniteTransition = rememberInfiniteTransition(label = "miniPlayerVinylRotation")
+      val rotationAngle by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+          animation = tween(durationMillis = 8000, easing = LinearEasing),
+          repeatMode = RepeatMode.Restart
+        ),
+        label = "vinylAngle"
+      )
+      rotationAngle
+    } else {
+      0f
+    }
 
   Box(
     contentAlignment = Alignment.Center,
@@ -622,67 +628,11 @@ private fun NewMiniPlayerSongInfo(
   val error by
     LocalPlayerConnection.current?.error?.collectAsState() ?: remember { mutableStateOf(null) }
 
-  // 3-Bar Live Jumping Equalizer Animation
-  val infiniteTransition = rememberInfiniteTransition(label = "miniEqualizerBars")
-  val bar1Height by infiniteTransition.animateFloat(
-    initialValue = 0.3f,
-    targetValue = 1.0f,
-    animationSpec = infiniteRepeatable(
-      animation = tween(durationMillis = 420, easing = LinearOutSlowInEasing),
-      repeatMode = RepeatMode.Reverse
-    ),
-    label = "bar1"
-  )
-  val bar2Height by infiniteTransition.animateFloat(
-    initialValue = 0.9f,
-    targetValue = 0.2f,
-    animationSpec = infiniteRepeatable(
-      animation = tween(durationMillis = 560, easing = LinearOutSlowInEasing),
-      repeatMode = RepeatMode.Reverse
-    ),
-    label = "bar2"
-  )
-  val bar3Height by infiniteTransition.animateFloat(
-    initialValue = 0.4f,
-    targetValue = 0.85f,
-    animationSpec = infiniteRepeatable(
-      animation = tween(durationMillis = 350, easing = LinearOutSlowInEasing),
-      repeatMode = RepeatMode.Reverse
-    ),
-    label = "bar3"
-  )
-
   Column(modifier = modifier, verticalArrangement = Arrangement.Center) {
     mediaMetadata?.let { metadata ->
       Row(verticalAlignment = Alignment.CenterVertically) {
         if (isPlaying) {
-          Row(
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.padding(end = 6.dp).height(12.dp)
-          ) {
-            Box(
-              modifier = Modifier
-                .width(2.5.dp)
-                .fillMaxHeight(bar1Height)
-                .clip(RoundedCornerShape(1.dp))
-                .background(primaryColor)
-            )
-            Box(
-              modifier = Modifier
-                .width(2.5.dp)
-                .fillMaxHeight(bar2Height)
-                .clip(RoundedCornerShape(1.dp))
-                .background(primaryColor)
-            )
-            Box(
-              modifier = Modifier
-                .width(2.5.dp)
-                .fillMaxHeight(bar3Height)
-                .clip(RoundedCornerShape(1.dp))
-                .background(primaryColor)
-            )
-          }
+          MiniEqBars(primaryColor = primaryColor, modifier = Modifier.padding(end = 6.dp))
         }
         Text(
           text = metadata.title,
@@ -1015,47 +965,23 @@ private fun LegacyMiniMediaInfo(
     castHandler?.castIsPlaying?.collectAsState() ?: remember { mutableStateOf(false) }
   val effectiveIsPlaying = if (isCasting) castIsPlaying else isPlaying
 
-  // Rotating vinyl angle
-  val infiniteTransition = rememberInfiniteTransition(label = "legacyMiniVinylRotation")
-  val rotationAngle by infiniteTransition.animateFloat(
-    initialValue = 0f,
-    targetValue = 360f,
-    animationSpec = infiniteRepeatable(
-      animation = tween(durationMillis = 8000, easing = LinearEasing),
-      repeatMode = RepeatMode.Restart
-    ),
-    label = "legacyVinylAngle"
-  )
-  val currentRotation = if (effectiveIsPlaying) rotationAngle else 0f
-
-  // 3-Bar Equalizer animation
-  val bar1Height by infiniteTransition.animateFloat(
-    initialValue = 0.3f,
-    targetValue = 1.0f,
-    animationSpec = infiniteRepeatable(
-      animation = tween(durationMillis = 420, easing = LinearOutSlowInEasing),
-      repeatMode = RepeatMode.Reverse
-    ),
-    label = "legacyBar1"
-  )
-  val bar2Height by infiniteTransition.animateFloat(
-    initialValue = 0.9f,
-    targetValue = 0.2f,
-    animationSpec = infiniteRepeatable(
-      animation = tween(durationMillis = 560, easing = LinearOutSlowInEasing),
-      repeatMode = RepeatMode.Reverse
-    ),
-    label = "legacyBar2"
-  )
-  val bar3Height by infiniteTransition.animateFloat(
-    initialValue = 0.4f,
-    targetValue = 0.85f,
-    animationSpec = infiniteRepeatable(
-      animation = tween(durationMillis = 350, easing = LinearOutSlowInEasing),
-      repeatMode = RepeatMode.Reverse
-    ),
-    label = "legacyBar3"
-  )
+  // Rotating vinyl angle (only active while playing)
+  val currentRotation =
+    if (effectiveIsPlaying) {
+      val infiniteTransition = rememberInfiniteTransition(label = "legacyMiniVinylRotation")
+      val rotationAngle by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+          animation = tween(durationMillis = 8000, easing = LinearEasing),
+          repeatMode = RepeatMode.Restart
+        ),
+        label = "legacyVinylAngle"
+      )
+      rotationAngle
+    } else {
+      0f
+    }
 
   Row(
     verticalAlignment = Alignment.CenterVertically,
@@ -1110,33 +1036,10 @@ private fun LegacyMiniMediaInfo(
     ) {
       Row(verticalAlignment = Alignment.CenterVertically) {
         if (effectiveIsPlaying) {
-          Row(
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.padding(end = 6.dp).height(12.dp)
-          ) {
-            Box(
-              modifier = Modifier
-                .width(2.5.dp)
-                .fillMaxHeight(bar1Height)
-                .clip(RoundedCornerShape(1.dp))
-                .background(MaterialTheme.colorScheme.primary)
-            )
-            Box(
-              modifier = Modifier
-                .width(2.5.dp)
-                .fillMaxHeight(bar2Height)
-                .clip(RoundedCornerShape(1.dp))
-                .background(MaterialTheme.colorScheme.primary)
-            )
-            Box(
-              modifier = Modifier
-                .width(2.5.dp)
-                .fillMaxHeight(bar3Height)
-                .clip(RoundedCornerShape(1.dp))
-                .background(MaterialTheme.colorScheme.primary)
-            )
-          }
+          MiniEqBars(
+            primaryColor = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(end = 6.dp)
+          )
         }
 
         Text(
@@ -1260,10 +1163,49 @@ private fun MiniPlayerColorExtractor(
 }
 
 @Composable
+private fun MiniEqBars(primaryColor: Color, modifier: Modifier = Modifier) {
+  val eqTransition = rememberInfiniteTransition(label = "miniEqualizerBars")
+  val bar1Height by eqTransition.animateFloat(
+    initialValue = 0.3f,
+    targetValue = 1.0f,
+    animationSpec = infiniteRepeatable(tween(420, easing = LinearOutSlowInEasing), RepeatMode.Reverse),
+    label = "bar1"
+  )
+  val bar2Height by eqTransition.animateFloat(
+    initialValue = 0.9f,
+    targetValue = 0.2f,
+    animationSpec = infiniteRepeatable(tween(560, easing = LinearOutSlowInEasing), RepeatMode.Reverse),
+    label = "bar2"
+  )
+  val bar3Height by eqTransition.animateFloat(
+    initialValue = 0.4f,
+    targetValue = 0.85f,
+    animationSpec = infiniteRepeatable(tween(350, easing = LinearOutSlowInEasing), RepeatMode.Reverse),
+    label = "bar3"
+  )
+  Row(
+    verticalAlignment = Alignment.Bottom,
+    horizontalArrangement = Arrangement.spacedBy(2.dp),
+    modifier = modifier.height(12.dp)
+  ) {
+    listOf(bar1Height, bar2Height, bar3Height).forEach { h ->
+      Box(
+        modifier = Modifier
+          .width(2.5.dp)
+          .fillMaxHeight(h)
+          .clip(RoundedCornerShape(1.dp))
+          .background(primaryColor)
+      )
+    }
+  }
+}
+
+@Composable
 private fun MiniPlayerBackgroundLayer(
   style: PlayerBackgroundStyle,
   mediaMetadata: MediaMetadata?,
-  gradientColors: List<Color>
+  gradientColors: List<Color>,
+  isPlaying: Boolean = false,
 ) {
   val context = LocalContext.current
 
@@ -1296,6 +1238,14 @@ private fun MiniPlayerBackgroundLayer(
     }
     PlayerBackgroundStyle.GLOW_ANIMATED -> {
       if (gradientColors.isNotEmpty()) {
+        if (!isPlaying) {
+          Box(
+            modifier =
+              Modifier.fillMaxSize()
+                .background(Brush.horizontalGradient(gradientColors))
+                .background(Color.Black.copy(alpha = 0.35f))
+          )
+        } else {
         val infiniteTransition = rememberInfiniteTransition(label = "GlowAnimation")
         val progress =
           infiniteTransition.animateFloat(
@@ -1357,21 +1307,28 @@ private fun MiniPlayerBackgroundLayer(
               drawRect(b2)
             }
         )
+        }
       }
     }
     PlayerBackgroundStyle.LIVE_MESH -> {
-      val infiniteTransition = rememberInfiniteTransition(label = "liveMesh")
-      val rotation =
-        infiniteTransition.animateFloat(
-          initialValue = 0f,
-          targetValue = 360f,
-          animationSpec =
-            infiniteRepeatable(
-              animation = tween(60000, easing = LinearEasing),
-              repeatMode = RepeatMode.Restart
-            ),
-          label = "rotation"
-        )
+      val rotationModifier =
+        if (isPlaying) {
+          val infiniteTransition = rememberInfiniteTransition(label = "liveMesh")
+          val rotation =
+            infiniteTransition.animateFloat(
+              initialValue = 0f,
+              targetValue = 360f,
+              animationSpec =
+                infiniteRepeatable(
+                  animation = tween(60000, easing = LinearEasing),
+                  repeatMode = RepeatMode.Restart
+                ),
+              label = "rotation"
+            )
+          Modifier.graphicsLayer { rotationZ = rotation.value }
+        } else {
+          Modifier
+        }
 
       Box(
         modifier =
@@ -1391,7 +1348,7 @@ private fun MiniPlayerBackgroundLayer(
           contentDescription = null,
           contentScale = ContentScale.Crop,
           colorFilter = ColorFilter.colorMatrix(matrix),
-          modifier = Modifier.fillMaxSize().blur(40.dp).graphicsLayer { rotationZ = rotation.value }
+          modifier = Modifier.fillMaxSize().blur(40.dp).then(rotationModifier)
         )
         Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)))
       }

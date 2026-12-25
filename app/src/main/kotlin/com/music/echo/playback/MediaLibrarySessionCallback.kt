@@ -185,7 +185,9 @@ constructor(
         customCommand.customAction == MediaSessionConstants.ACTION_TOGGLE_SHUFFLE ||
         customCommand.customAction == MediaSessionConstants.ACTION_TOGGLE_REPEAT_MODE
     if (isToggleCommand && !isAuthorizedController(session, controller)) {
-      return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_PERMISSION_DENIED))
+      return Futures.immediateFuture(
+        SessionResult(androidx.media3.session.SessionError.ERROR_PERMISSION_DENIED)
+      )
     }
     when (customCommand.customAction) {
       MediaSessionConstants.ACTION_TOGGLE_LIKE -> toggleLike()

@@ -17,6 +17,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.audiofx.AudioEffect
+import android.media.audiofx.BassBoost
 import android.media.audiofx.LoudnessEnhancer
 import android.net.ConnectivityManager
 import android.os.Binder
@@ -119,6 +120,7 @@ import echo.music.iad1tya.constants.SimilarContent
 import echo.music.iad1tya.constants.SkipSilenceInstantKey
 import echo.music.iad1tya.constants.SkipSilenceKey
 import echo.music.iad1tya.constants.SpatialAudioKey
+import echo.music.iad1tya.constants.BassBoostKey
 import echo.music.iad1tya.db.MusicDatabase
 import echo.music.iad1tya.db.entities.BeatInfoEntity
 import echo.music.iad1tya.db.entities.Event
@@ -416,6 +418,9 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
   private var isAudioEffectSessionOpened = false
   private var loudnessEnhancer: LoudnessEnhancer? = null
+  private var bassBoostEffect: BassBoost? = null
+  private var bassBoostSessionId = C.AUDIO_SESSION_ID_UNSET
+  private var cachedBassBoostStrength = 0f
   // Holds the outgoing track's enhancer alive through the crossfade so its normalization
   // isn't stripped mid-fade (which would make a heavily-cut track jump louder as it fades).
   private var fadingLoudnessEnhancer: LoudnessEnhancer? = null
@@ -437,6 +442,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
   private var cachedPreloadEnabled: Boolean = true
   private var cachedPreloadLimit: Int = 1
   private var cachedPreloadLyrics: Boolean = true
+  private var cachedDataSaverEnabled: Boolean = true
 
   val automixItems = MutableStateFlow<List<MediaItem>>(emptyList())
 
@@ -876,6 +882,16 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
       }
 
     dataStore.data
+      .map { preferences ->
+        (runCatching { preferences[BassBoostKey] }.getOrNull() ?: 0f).coerceIn(0f, 1f)
+      }
+      .distinctUntilChanged()
+      .collectLatest(scope) { strength ->
+        cachedBassBoostStrength = strength
+        setupBassBoost()
+      }
+
+    dataStore.data
       .map {
         ((try {
           it[SkipSilenceKey]
@@ -1058,6 +1074,11 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
       .collect(scope) { cachedPreloadEnabled = it }
 
     dataStore.data
+      .map { it[echo.music.iad1tya.constants.DataSaverEnabledKey] ?: true }
+      .distinctUntilChanged()
+      .collect(scope) { cachedDataSaverEnabled = it }
+
+    dataStore.data
       .map {
         (try {
           it[PreloadNextSongLimitKey]
@@ -1203,10 +1224,10 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         .setLoadControl(
           DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-              30_000,  // min buffer: 30s (ultra-fast recovery on 2G/3G/4G unstable network)
-              120_000, // max buffer: 2 minutes
-              50,      // bufferForPlaybackMs: 50ms for instant zero-latency startup on slow networks
-              150      // bufferForPlaybackAfterRebufferMs: 150ms instant resume after buffer dip
+              30_000,  // keep a resilient 30s floor once playback is established
+              120_000, // allow up to 2 minutes when the network is healthy
+              750,     // faster tap-to-audio start while avoiding 50ms rebuffer loops
+              4_000    // rebuild a durable buffer after a network stall
             )
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
@@ -2027,7 +2048,39 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     startRadioSeamlessly()
   }
 
+  private fun setupBassBoost() {
+    val sessionId = player.audioSessionId
+    val strength = cachedBassBoostStrength.coerceIn(0f, 1f)
+    if (strength <= 0f || sessionId == C.AUDIO_SESSION_ID_UNSET || sessionId <= 0) {
+      releaseBassBoost()
+      return
+    }
+
+    if (bassBoostEffect == null || bassBoostSessionId != sessionId) {
+      releaseBassBoost()
+      bassBoostEffect = runCatching { BassBoost(0, sessionId) }
+        .onFailure { Timber.tag(TAG).w(it, "BassBoost is not supported for this audio session") }
+        .getOrNull()
+      bassBoostSessionId = sessionId
+    }
+
+    runCatching {
+      bassBoostEffect?.setStrength((strength * 1000f).toInt().toShort())
+      bassBoostEffect?.enabled = true
+    }.onFailure {
+      Timber.tag(TAG).w(it, "Failed to apply bass boost")
+      releaseBassBoost()
+    }
+  }
+
+  private fun releaseBassBoost() {
+    runCatching { bassBoostEffect?.release() }
+    bassBoostEffect = null
+    bassBoostSessionId = C.AUDIO_SESSION_ID_UNSET
+  }
+
   private fun setupLoudnessEnhancer() {
+    setupBassBoost()
     val audioSessionId = player.audioSessionId
 
     if (audioSessionId == C.AUDIO_SESSION_ID_UNSET || audioSessionId <= 0) {
@@ -2591,10 +2644,6 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
       return
     }
 
-    if (mediaId != null) {
-      performAggressiveCacheClear(mediaId)
-    }
-
     when {
       isAudioRendererError(error) -> {
         Timber.tag(TAG)
@@ -2834,18 +2883,22 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     }
 
     incrementRetryCount(mediaId)
+    val attempt = currentMediaIdRetryCount[mediaId] ?: 1
 
     retryJob?.cancel()
     retryJob =
       scope.launch {
-        performAggressiveCacheClear(mediaId)
+        val retryDelayMs = (500L shl (attempt - 1).coerceIn(0, 3)).coerceAtMost(4_000L)
+        delay(retryDelayMs)
+        if (player.currentMediaItem?.mediaId != mediaId) return@launch
 
         val currentPosition = player.currentPosition
         val currentIndex = player.currentMediaItemIndex
         player.seekTo(currentIndex, currentPosition)
         player.prepare()
 
-        Timber.tag(TAG).d("Retrying playback for $mediaId after generic IO error")
+        Timber.tag(TAG)
+          .d("Retrying playback for $mediaId after generic IO error (attempt=$attempt)")
       }
   }
 
@@ -3456,6 +3509,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     releaseWifiLock()
     abandonAudioFocus()
     releaseLoudnessEnhancer()
+    releaseBassBoost()
     try {
       fadingLoudnessEnhancer?.release()
     } catch (e: Exception) {
@@ -4447,8 +4501,10 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     val preloadEnabled = cachedPreloadEnabled
     if (!preloadEnabled) return
 
-    val preloadLimit = cachedPreloadLimit
-    val preloadLyrics = cachedPreloadLyrics
+    val preloadLimit =
+      PlaybackNetworkPolicy.preloadItemLimit(cachedPreloadLimit, cachedDataSaverEnabled)
+    val preloadLyrics =
+      PlaybackNetworkPolicy.shouldPreloadLyrics(cachedPreloadLyrics, cachedDataSaverEnabled)
 
     val currentIndex = player.currentMediaItemIndex
     if (currentIndex == androidx.media3.common.C.INDEX_UNSET) return
@@ -4469,49 +4525,52 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
           val isFullyDownloaded = downloadCache.getCachedSpans(mediaId).isNotEmpty()
           if (
             !mediaId.isLocalMediaId() &&
-              !songUrlCache.containsKey("${mediaId}_${audioQuality.name}") &&
-              !isFullyDownloaded
+              !isFullyDownloaded &&
+              !playerCache.isCached(mediaId, 0, CHUNK_LENGTH)
           ) {
             Timber.tag(TAG).d("Preloading stream for $mediaId")
             kotlin.runCatching {
-              val dbSong = database.song(mediaId).firstOrNull()
-              val knownArtist =
-                dbSong
-                  ?.artists
-                  ?.joinToString(separator = ", ") { artist -> artist.name }
-                  ?.replace(" - Topic", "")
+              val urlCacheKey = "${mediaId}_${audioQuality.name}"
+              val now = System.currentTimeMillis()
+              val cachedUrl =
+                songUrlCache[urlCacheKey]?.takeIf { it.second > now }?.first
+              val streamUrl =
+                cachedUrl
+                  ?: echo.music.iad1tya.utils.YTPlayerUtils
+                    .playerResponseForPlayback(
+                      videoId = mediaId,
+                      audioQuality = audioQuality,
+                      connectivityManager = connectivityManager
+                    )
+                    .getOrNull()
+                    ?.streamUrl
 
-              val playbackData =
-                echo.music.iad1tya.utils.YTPlayerUtils.playerResponseForPlayback(
-                  videoId = mediaId,
-                  audioQuality = audioQuality,
-                  connectivityManager = connectivityManager
-                )
-
-              playbackData.getOrNull()?.streamUrl?.let { streamUrl ->
-                songUrlCache["${mediaId}_${audioQuality.name}"] =
-                  Pair(streamUrl, System.currentTimeMillis() + 1000 * 60 * 60)
+              if (streamUrl != null) {
+                songUrlCache[urlCacheKey] =
+                  Pair(streamUrl, now + 1000 * 60 * 60)
                 Timber.tag(TAG).d("Preloaded stream for $mediaId")
-                
+
                 kotlin.runCatching {
-                  Timber.tag(TAG).d("AOT Preloading bytes for $mediaId")
-                  val dataSpec = androidx.media3.datasource.DataSpec.Builder()
-                    .setUri(android.net.Uri.parse(streamUrl))
-                    .setKey("${mediaId}_${audioQuality.name}")
-                    .setLength(2 * 1024 * 1024)
-                    .build()
+                  Timber.tag(TAG).d("AOT preloading first chunk for $mediaId")
+                  val dataSpec =
+                    androidx.media3.datasource.DataSpec.Builder()
+                      .setUri(android.net.Uri.parse(streamUrl))
+                      .setKey(mediaId)
+                      .setLength(PlaybackNetworkPolicy.PRELOAD_BYTES)
+                      .build()
                   val cacheDataSource = createCacheDataSource().createDataSource()
-                  val cacheWriter = androidx.media3.datasource.cache.CacheWriter(
-                    cacheDataSource,
-                    dataSpec,
-                    null,
-                    null
-                  )
+                  val cacheWriter =
+                    androidx.media3.datasource.cache.CacheWriter(
+                      cacheDataSource,
+                      dataSpec,
+                      null,
+                      null
+                    )
                   cacheWriter.cache()
-                  Timber.tag(TAG).d("AOT Preloading bytes for $mediaId completed")
-                }.onFailure { e ->
-                  if (e !is kotlinx.coroutines.CancellationException) {
-                    Timber.tag(TAG).e(e, "AOT Preloading bytes failed for $mediaId")
+                  Timber.tag(TAG).d("AOT first-chunk preload completed for $mediaId")
+                }.onFailure { error ->
+                  if (error !is kotlinx.coroutines.CancellationException) {
+                    Timber.tag(TAG).e(error, "AOT preloading failed for $mediaId")
                   }
                 }
               }

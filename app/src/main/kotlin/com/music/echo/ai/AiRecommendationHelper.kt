@@ -14,7 +14,7 @@ import echo.music.iad1tya.db.entities.Song
 import echo.music.iad1tya.db.entities.SongEntity
 import echo.music.iad1tya.utils.dataStore
 import echo.music.iad1tya.utils.get
-import java.time.LocalDateTime
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withContext
@@ -26,7 +26,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object AiRecommendationHelper {
-  private val client = OkHttpClient()
+  private val client =
+    OkHttpClient.Builder()
+      .connectTimeout(10, TimeUnit.SECONDS)
+      .readTimeout(20, TimeUnit.SECONDS)
+      .callTimeout(30, TimeUnit.SECONDS)
+      .build()
 
   private const val PLAYLIST_NAME = "Recommended by AI"
 
@@ -38,7 +43,7 @@ object AiRecommendationHelper {
       // 1. Gather User Taste
       val topSongs: List<Song> = database.topSongs(20).firstOrNull() ?: emptyList()
       val likedSongs: List<Song> =
-        database.likedSongsByPlayTimeAsc().firstOrNull()?.take(20) ?: emptyList()
+        database.likedSongsByPlayTimeAsc().firstOrNull()?.asReversed()?.take(20) ?: emptyList()
 
       if (topSongs.isEmpty() && likedSongs.isEmpty()) {
         onLog?.invoke("Not enough listening history found.")
@@ -52,6 +57,7 @@ object AiRecommendationHelper {
           .map { songObj ->
             "${songObj.song.title} by ${songObj.artists.joinToString { artist -> artist.name }}"
           }
+      val knownSongIds = (topSongs + likedSongs).mapTo(mutableSetOf()) { it.song.id }
 
       val prompt =
         """
@@ -157,7 +163,11 @@ object AiRecommendationHelper {
           val searchQuery = "$title $artist"
           val result = YouTube.search(searchQuery, YouTube.SearchFilter.FILTER_SONG).getOrNull()
           val topResult = result?.items?.firstOrNull() as? SongItem
-          if (topResult != null) {
+          if (
+            topResult != null &&
+              topResult.id !in knownSongIds &&
+              resolvedSongs.none { it.id == topResult.id }
+          ) {
             resolvedSongs.add(topResult)
           }
         }

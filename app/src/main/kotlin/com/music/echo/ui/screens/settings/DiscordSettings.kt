@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -88,8 +89,10 @@ fun DiscordSettings(
 ) {
   val playerConnection = LocalPlayerConnection.current ?: return
   val song by playerConnection.currentSong.collectAsStateWithLifecycle(initialValue = null)
+  val isPlaying by playerConnection.isPlaying.collectAsStateWithLifecycle()
   val coroutineScope = rememberCoroutineScope()
   val context = LocalContext.current
+  val resources = LocalResources.current
   val snackbarHostState = remember { SnackbarHostState() }
 
   var discordToken by rememberPreference(DiscordTokenKey, "")
@@ -181,8 +184,8 @@ fun DiscordSettings(
       when {
         activeDiscordName.isNotBlank() -> activeDiscordName
         activeDiscordUsername.isNotBlank() -> activeDiscordUsername
-        isLoggedIn -> context.getString(R.string.account)
-        else -> context.getString(R.string.not_logged_in)
+        isLoggedIn -> resources.getString(R.string.account)
+        else -> resources.getString(R.string.not_logged_in)
       }
     }
 
@@ -471,9 +474,9 @@ fun DiscordSettings(
                         snackbarHostState.showSnackbar(
                           message =
                             if (success) {
-                              context.getString(R.string.discord_refresh_success)
+                              resources.getString(R.string.discord_refresh_success)
                             } else {
-                              context.getString(R.string.discord_refresh_failed)
+                              resources.getString(R.string.discord_refresh_failed)
                             },
                         )
                       }
@@ -634,7 +637,7 @@ fun DiscordSettings(
           button2Enabled = button2Enabled,
           button2UrlSource = button2UrlSource,
           button2CustomUrl = button2CustomUrl,
-          isPlaying = playerConnection.isPlaying.value,
+          isPlaying = isPlaying,
         )
       }
     }
@@ -688,7 +691,7 @@ fun DiscordSettings(
             onTokenExtracted = { token ->
               authorizedToken = token
               discordToken = token
-              authorizationMessage = context.getString(R.string.discord_authorization_success)
+              authorizationMessage = resources.getString(R.string.discord_authorization_success)
               authorizationUiModeName = DiscordAuthorizationUiMode.Success.name
               // Account details are fetched in LaunchedEffect(discordToken) automatically
             }
@@ -715,6 +718,7 @@ private fun DiscordAccountGroupCard(
   primaryActionEnabled: Boolean,
 ) {
   val context = LocalContext.current
+  val resources = LocalResources.current
   var extractedGlowColor by remember(avatarUrl, isLoggedIn) { mutableStateOf(Color.Transparent) }
   val avatarGlowColor by
     animateColorAsState(
@@ -1180,6 +1184,7 @@ fun RichPresence(
   isPlaying: Boolean = false,
 ) {
   val context = LocalContext.current
+  val resources = LocalResources.current
   val appName = stringResource(R.string.app_name)
   val artistNameFallback = stringResource(R.string.artist_name)
   val albumNameFallback = "Album Name"

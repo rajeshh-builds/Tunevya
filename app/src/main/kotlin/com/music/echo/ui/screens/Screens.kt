@@ -44,6 +44,22 @@ sealed class Screens(
       route = "library"
     )
 
+  object Stats :
+    Screens(
+      titleId = R.string.stats,
+      iconIdInactive = R.drawable.stats,
+      iconIdActive = R.drawable.stats,
+      route = "stats"
+    )
+
+  object History :
+    Screens(
+      titleId = R.string.history,
+      iconIdInactive = R.drawable.music_history,
+      iconIdActive = R.drawable.music_history,
+      route = "history"
+    )
+
   companion object {
     val MainScreens = listOf(Home, Search, ListenTogether, Library)
   }

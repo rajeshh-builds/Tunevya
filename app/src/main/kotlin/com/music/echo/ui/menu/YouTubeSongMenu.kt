@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -99,6 +100,7 @@ fun YouTubeSongMenu(
   onHistoryRemoved: () -> Unit = {}
 ) {
   val context = LocalContext.current
+  val resources = LocalResources.current
   val database = LocalDatabase.current
   val playerConnection = LocalPlayerConnection.current ?: return
   val librarySong by database.song(song.id).collectAsState(initial = null)
@@ -138,7 +140,7 @@ fun YouTubeSongMenu(
             if (exportDirectoryUri.isBlank()) {
               android.widget.Toast.makeText(
                   context,
-                  context.getString(R.string.export_directory_not_set),
+                  resources.getString(R.string.export_directory_not_set),
                   android.widget.Toast.LENGTH_SHORT
                 )
                 .show()
@@ -641,7 +643,7 @@ fun YouTubeSongMenu(
                       if (exportDirectoryUri.isBlank()) {
                         android.widget.Toast.makeText(
                             context,
-                            context.getString(R.string.export_directory_not_set),
+                            resources.getString(R.string.export_directory_not_set),
                             android.widget.Toast.LENGTH_SHORT
                           )
                           .show()

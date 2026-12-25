@@ -82,130 +82,112 @@ constructor(
 
   suspend fun restore(context: Context, uri: Uri) =
     withContext(Dispatchers.IO) {
-      runCatching {
-          Timber.tag("RESTORE").i("Starting restore from URI: $uri")
-          context.applicationContext.contentResolver.openInputStream(uri)?.use { raw ->
-            raw.zipInputStream().use { inputStream ->
-              var entry = tryOrNull { inputStream.nextEntry }
-              var foundAny = false
-              while (entry != null) {
-                Timber.tag("RESTORE").i("Found zip entry: ${entry.name}")
+      val stagingDir = java.io.File(context.cacheDir, "restore-${System.currentTimeMillis()}")
+      val stagedSettings = java.io.File(stagingDir, SETTINGS_FILENAME)
+      val stagedDatabase = java.io.File(stagingDir, InternalDatabase.DB_NAME)
+      var databaseClosed = false
+      var rollbackDatabase: java.io.File? = null
+      var rollbackSettings: java.io.File? = null
+      var dbFile: java.io.File? = null
+      val settingsFile = context.filesDir / "datastore" / SETTINGS_FILENAME
+      val hadSettings = settingsFile.isFile
+
+      try {
+        stagingDir.mkdirs()
+        var entryCount = 0
+        var totalBytes = 0L
+        context.applicationContext.contentResolver.openInputStream(uri)?.use { raw ->
+          raw.zipInputStream().use { inputStream ->
+            var entry = inputStream.nextEntry
+            while (entry != null) {
+              entryCount++
+              require(entryCount <= MAX_BACKUP_ENTRIES) { "Backup contains too many entries" }
+              require(entry.size < 0 || entry.size <= MAX_BACKUP_ENTRY_BYTES) {
+                "Backup entry is too large"
+              }
+              val output =
                 when (entry.name) {
-                  SETTINGS_FILENAME -> {
-                    Timber.tag("RESTORE").i("Restoring settings to datastore")
-                    foundAny = true
-                    (context.filesDir / "datastore" / SETTINGS_FILENAME).outputStream().use {
-                      outputStream ->
-                      inputStream.copyTo(outputStream)
-                    }
-                    java.io.File(context.filesDir, "clear_export_state").createNewFile()
-                  }
-                  InternalDatabase.DB_NAME -> {
-                    Timber.tag("RESTORE").i("Restoring DB (entry = ${entry.name})")
-                    foundAny = true
-
-                    val tempFile = java.io.File(context.cacheDir, "temp_restore.db")
-                    java.io.FileOutputStream(tempFile).use { outputStream ->
-                      inputStream.copyTo(outputStream)
-                    }
-
-                    var backupVersion = 0
-                    runCatching {
-                      java.io.RandomAccessFile(tempFile, "r").use { raf ->
-                        raf.seek(60)
-                        backupVersion = raf.readInt()
-                      }
-                    }
-
-                    val currentVersion = database.openHelper.writableDatabase.version
-                    if (backupVersion > currentVersion) {
-                      Timber.tag("RESTORE")
-                        .e("Backup version ($backupVersion) > current version ($currentVersion)")
-                      withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.restore_failed) +
-                              ": Backup is from a newer app version.",
-                            Toast.LENGTH_LONG
-                          )
-                          .show()
-                      }
-                      tempFile.delete()
-                      return@withContext
-                    }
-
-                    try {
-                      val dbPath = database.openHelper.writableDatabase.path
-                      database.checkpoint()
-                      database.close()
-                      Timber.tag("RESTORE").i("Overwriting DB at path: $dbPath")
-
-                      val dbFile = java.io.File(dbPath)
-                      val walFile = java.io.File(dbPath + "-wal")
-                      val shmFile = java.io.File(dbPath + "-shm")
-
-                      if (walFile.exists()) {
-                        walFile.delete()
-                        Timber.tag("RESTORE").i("Deleted existing WAL file")
-                      }
-                      if (shmFile.exists()) {
-                        shmFile.delete()
-                        Timber.tag("RESTORE").i("Deleted existing SHM file")
-                      }
-
-                      tempFile.copyTo(dbFile, overwrite = true)
-                      tempFile.delete()
-                      Timber.tag("RESTORE").i("DB overwrite complete")
-                    } catch (e: Exception) {
-                      Timber.tag("RESTORE")
-                        .e(e, "Due to new architecture this backup can't be restored")
-                      withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                            context,
-                            "Due to new architecture, this backup can't be restored",
-                            Toast.LENGTH_LONG
-                          )
-                          .show()
-                      }
-                      tempFile.delete()
-                      return@withContext
-                    }
-                  }
-                  else -> {
-                    Timber.tag("RESTORE").i("Skipping unexpected entry: ${entry.name}")
-                  }
+                  SETTINGS_FILENAME -> stagedSettings
+                  InternalDatabase.DB_NAME -> stagedDatabase
+                  else -> null
                 }
-                entry = tryOrNull { inputStream.nextEntry }
+              if (!entry.isDirectory && output != null) {
+                output.parentFile?.mkdirs()
+                output.outputStream().buffered().use { destination ->
+                  totalBytes += copyLimited(inputStream, destination, MAX_BACKUP_ENTRY_BYTES)
+                }
+                require(totalBytes <= MAX_BACKUP_TOTAL_BYTES) { "Backup expands beyond the safe limit" }
               }
-              if (!foundAny) {
-                Timber.tag("RESTORE").w("No expected entries found in archive")
-              }
+              inputStream.closeEntry()
+              entry = inputStream.nextEntry
             }
-          } ?: run { Timber.tag("RESTORE").e("Could not open input stream for uri: $uri") }
+          }
+        } ?: error("Unable to open backup file")
 
-          withContext(Dispatchers.Main) {
-            context.stopService(Intent(context, MusicService::class.java))
-            context.filesDir.resolve(PERSISTENT_QUEUE_FILE).delete()
-            val restartIntent =
-              Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-              }
-            context.startActivity(restartIntent)
-            exitProcess(0)
+        require(stagedSettings.isFile && stagedSettings.length() in 1..MAX_SETTINGS_BYTES) {
+          "Backup settings are missing or invalid"
+        }
+        require(stagedDatabase.isFile && stagedDatabase.length() in 100..MAX_BACKUP_ENTRY_BYTES) {
+          "Backup database is missing or invalid"
+        }
+        require(hasSqliteHeader(stagedDatabase)) { "Backup database is not a valid SQLite file" }
+
+        val writableDatabase = database.openHelper.writableDatabase
+        val currentVersion = writableDatabase.version
+        val backupVersion = readSqliteUserVersion(stagedDatabase)
+        require(backupVersion in 1..currentVersion) {
+          if (backupVersion > currentVersion) {
+            "Backup is from a newer app version"
+          } else {
+            "Backup database version is invalid"
           }
         }
-        .onFailure {
-          reportException(it)
-          Timber.tag("RESTORE").e(it, "Due to new architecture this backup can't be restored")
-          withContext(Dispatchers.Main) {
-            Toast.makeText(
-                context,
-                "Due to new architecture, this backup can't be restored",
-                Toast.LENGTH_SHORT
-              )
-              .show()
+        val dbPath = writableDatabase.path ?: error("Database path is unavailable")
+        dbFile = java.io.File(dbPath)
+        require(dbFile!!.isFile) { "Current database file is missing" }
+
+        database.checkpoint()
+        rollbackDatabase = java.io.File(stagingDir, "database.rollback")
+        rollbackSettings = java.io.File(stagingDir, "settings.rollback")
+        dbFile!!.copyTo(rollbackDatabase!!, overwrite = true)
+        if (settingsFile.isFile) settingsFile.copyTo(rollbackSettings!!, overwrite = true)
+
+        database.close()
+        databaseClosed = true
+        java.io.File(dbPath + "-wal").delete()
+        java.io.File(dbPath + "-shm").delete()
+        stagedDatabase.copyTo(dbFile!!, overwrite = true)
+        settingsFile.parentFile?.mkdirs()
+        stagedSettings.copyTo(settingsFile, overwrite = true)
+        java.io.File(context.filesDir, "clear_export_state").createNewFile()
+
+        withContext(Dispatchers.Main) { restartAfterRestore(context) }
+      } catch (failure: Exception) {
+        reportException(failure)
+        Timber.tag("RESTORE").e(failure, "Backup restore failed")
+        if (databaseClosed) {
+          runCatching {
+            rollbackDatabase?.takeIf { it.isFile }?.copyTo(dbFile!!, overwrite = true)
+            rollbackSettings?.takeIf { it.isFile }?.copyTo(settingsFile, overwrite = true)
+            if (!hadSettings) settingsFile.delete()
+          }.onFailure { rollbackFailure ->
+            reportException(rollbackFailure)
+            Timber.tag("RESTORE").e(rollbackFailure, "Restore rollback failed")
           }
         }
+        withContext(Dispatchers.Main) {
+          Toast.makeText(
+              context,
+              context.getString(R.string.restore_failed) + ": " +
+                (failure.message ?: "Invalid backup file"),
+              Toast.LENGTH_LONG
+            )
+            .show()
+          if (databaseClosed) restartAfterRestore(context)
+        }
+      } finally {
+        stagingDir.deleteRecursively()
+      }
     }
 
   suspend fun previewCsvFile(context: Context, uri: Uri): CsvImportState =
@@ -367,6 +349,50 @@ constructor(
     return result.map { it.trim().trim('"') }
   }
 
+  private fun copyLimited(
+    input: java.io.InputStream,
+    output: java.io.OutputStream,
+    maxBytes: Long,
+  ): Long {
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    var total = 0L
+    while (true) {
+      val read = input.read(buffer)
+      if (read == -1) break
+      total += read
+      require(total <= maxBytes) { "Backup entry exceeds the safe limit" }
+      output.write(buffer, 0, read)
+    }
+    return total
+  }
+
+  private fun hasSqliteHeader(file: java.io.File): Boolean {
+    val expected = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
+    val actual = ByteArray(expected.size)
+    file.inputStream().use { input ->
+      if (input.read(actual) != actual.size) return false
+    }
+    return actual.contentEquals(expected)
+  }
+
+  private fun readSqliteUserVersion(file: java.io.File): Int =
+    java.io.RandomAccessFile(file, "r").use { raf ->
+      require(raf.length() >= 64) { "Backup database header is incomplete" }
+      raf.seek(60)
+      raf.readInt()
+    }
+
+  private fun restartAfterRestore(context: Context) {
+    context.stopService(Intent(context, MusicService::class.java))
+    context.filesDir.resolve(PERSISTENT_QUEUE_FILE).delete()
+    val restartIntent =
+      Intent(context, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+      }
+    context.startActivity(restartIntent)
+    exitProcess(0)
+  }
+
   suspend fun loadM3UOnline(
     context: Context,
     uri: Uri,
@@ -424,5 +450,9 @@ constructor(
 
   companion object {
     const val SETTINGS_FILENAME = "settings.preferences_pb"
+    private const val MAX_BACKUP_ENTRIES = 16
+    private const val MAX_SETTINGS_BYTES = 8L * 1024L * 1024L
+    private const val MAX_BACKUP_ENTRY_BYTES = 256L * 1024L * 1024L
+    private const val MAX_BACKUP_TOTAL_BYTES = 264L * 1024L * 1024L
   }
 }

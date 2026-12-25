@@ -62,6 +62,7 @@ constructor(
     val fetchFaster = context.dataStore.data.first()[FetchFasterLyricsKey] ?: false
 
     return coroutineScope {
+      currentLyricsJob = coroutineContext[Job]
       if (fetchFaster) {
         val channel = Channel<LyricsWithProvider?>(providers.size)
         providers.forEach { provider ->

@@ -1,9 +1,15 @@
 package echo.music.iad1tya.ui.menu
 
 import android.app.SearchManager
+import android.content.ContentValues
 import android.content.Intent
 import android.content.res.Configuration
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -47,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
@@ -90,7 +97,27 @@ fun LyricsMenu(
   viewModel: LyricsMenuViewModel = hiltViewModel(),
 ) {
   val context = LocalContext.current
+  val resources = LocalResources.current
   val database = LocalDatabase.current
+
+  var pendingLegacyLyricsExport by remember { mutableStateOf<Pair<String, String>?>(null) }
+  val legacyLyricsExportLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+      val export = pendingLegacyLyricsExport
+      pendingLegacyLyricsExport = null
+      if (uri == null || export == null) return@rememberLauncherForActivityResult
+      runCatching {
+          context.contentResolver.openOutputStream(uri, "w")?.bufferedWriter()?.use {
+            it.write(export.second)
+          } ?: error("Unable to open the selected file")
+        }
+        .onSuccess {
+          Toast.makeText(context, "Lyrics saved successfully", Toast.LENGTH_LONG).show()
+        }
+        .onFailure {
+          Toast.makeText(context, "Failed to save lyrics", Toast.LENGTH_SHORT).show()
+        }
+    }
 
   val openRouterApiKey by rememberPreference(OpenRouterApiKey, "")
   val deeplApiKey by rememberPreference(DeeplApiKey, "")
@@ -201,7 +228,7 @@ fun LyricsMenu(
             if (!isNetworkAvailable) {
               Toast.makeText(
                   context,
-                  context.getString(R.string.error_no_internet),
+                  resources.getString(R.string.error_no_internet),
                   Toast.LENGTH_SHORT
                 )
                 .show()
@@ -325,7 +352,7 @@ fun LyricsMenu(
       if (!isLoading && results.isEmpty()) {
         item {
           Text(
-            text = context.getString(R.string.lyrics_not_found),
+            text = resources.getString(R.string.lyrics_not_found),
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
           )
@@ -486,20 +513,54 @@ fun LyricsMenu(
                   val lyricsText = lyricsProvider()?.lyrics
                   if (!lyricsText.isNullOrBlank()) {
                     try {
-                      val downloadsDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
-                      val lyricsFolder = java.io.File(downloadsDir, "MyTunes_Lyrics")
-                      if (!lyricsFolder.exists()) lyricsFolder.mkdirs()
                       val title = currentSong?.title ?: meta.title
                       val artist = meta.artists.joinToString { it.name }
                       val safeTitle = title.replace(Regex("[\\\\/:*?\"<>|]"), "_")
-                      val txtFile = java.io.File(lyricsFolder, "$safeTitle - Lyrics.txt")
-                      txtFile.writeText("Song: $title\nArtist: $artist\nSource: MyTunes\n\n$lyricsText")
-                      android.widget.Toast.makeText(context, "Lyrics saved to Downloads/MyTunes_Lyrics!", android.widget.Toast.LENGTH_LONG).show()
+                      val fileName = "$safeTitle - Lyrics.txt"
+                      val content = "Song: $title\nArtist: $artist\nSource: MyTunes\n\n$lyricsText"
+
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        val values =
+                          ContentValues().apply {
+                            put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                            put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+                            put(
+                              MediaStore.Downloads.RELATIVE_PATH,
+                              "${Environment.DIRECTORY_DOWNLOADS}/MyTunes_Lyrics"
+                            )
+                            put(MediaStore.Downloads.IS_PENDING, 1)
+                          }
+                        val uri =
+                          context.contentResolver.insert(
+                            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                            values
+                          ) ?: error("Unable to create the lyrics file")
+                        try {
+                          context.contentResolver.openOutputStream(uri, "w")?.bufferedWriter()?.use {
+                            it.write(content)
+                          } ?: error("Unable to write the lyrics file")
+                          values.clear()
+                          values.put(MediaStore.Downloads.IS_PENDING, 0)
+                          context.contentResolver.update(uri, values, null, null)
+                          Toast.makeText(
+                              context,
+                              "Lyrics saved to Downloads/MyTunes_Lyrics",
+                              Toast.LENGTH_LONG
+                            )
+                            .show()
+                        } catch (e: Exception) {
+                          context.contentResolver.delete(uri, null, null)
+                          throw e
+                        }
+                      } else {
+                        pendingLegacyLyricsExport = fileName to content
+                        legacyLyricsExportLauncher.launch(fileName)
+                      }
                     } catch (e: Exception) {
-                      android.widget.Toast.makeText(context, "Failed to save: ${e.message}", android.widget.Toast.LENGTH_SHORT).show()
+                      Toast.makeText(context, "Failed to save lyrics", Toast.LENGTH_SHORT).show()
                     }
                   } else {
-                    android.widget.Toast.makeText(context, "No lyrics available to download", android.widget.Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "No lyrics available to download", Toast.LENGTH_SHORT).show()
                   }
                 }
               )

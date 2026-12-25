@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 128" width="840" height="256" fill="none">
+  <defs>
+    <linearGradient id="tvMintGrad" x1="16" y1="24" x2="112" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#123D35"/>
+      <stop offset="45%" stop-color="#49E5B4"/>
+      <stop offset="100%" stop-color="#8EF5D4"/>
+    </linearGradient>
+    <linearGradient id="tvTopWave" x1="12" y1="22" x2="90" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8EF5D4"/>
+      <stop offset="55%" stop-color="#49E5B4"/>
+      <stop offset="100%" stop-color="#123D35"/>
+    </linearGradient>
+  </defs>
+  <rect width="420" height="128" fill="#0A0E12" rx="16"/>
+  <path d="M24 44C24 32.5 33.5 26 46 26H70C81.5 26 89 33 86.5 45L79.5 78C77.5 87.5 70 94 62 94C58.5 94 55.5 92.5 54 90C56.5 84 58.5 75 60.5 66L65.5 43C66.5 38.5 63.5 36 58.5 36H40C31.5 36 26 39.5 24 44Z" fill="url(#tvTopWave)"/>
+  <path d="M35 64C38.5 54 48.5 50 56 57.5C60 61.5 62 68.5 64 78C65.5 85 68.5 90.5 73.5 92.5C80 95 86.5 90.5 92 81L112 45C116 37.5 123 35 126 40C122 52 108 80 99 95C90 110 77 114 66 108.5C57 104 52 95 49 80C47.5 72.5 44 66 35 64Z" fill="url(#tvMintGrad)"/>
+  <text x="148" y="68" font-family="Manrope, sans-serif" font-size="48" font-weight="700" fill="#F2F5F3" letter-spacing="-1">Tunevya</text>
+  <text x="150" y="96" font-family="Manrope, sans-serif" font-size="16" font-weight="400" fill="#88949B" letter-spacing="1.2">Every beat finds you.</text>
+</svg>

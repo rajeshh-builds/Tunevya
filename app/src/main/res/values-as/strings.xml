@@ -191,7 +191,7 @@
     <string name="sleep_timer">নিদ্ৰা টাইমাৰ</string>
     <string name="end_of_song">গীতৰ শেষত</string>
     <plurals name="minute">
-        <item quantity="one">১ মিনিট</item>
+        <item quantity="one">%d মিনিট</item>
         <item quantity="other">%d মিনিট</item>
     </plurals>
     <string name="error_no_stream">কোনো ষ্ট্ৰীম উপলব্ধ নহয়</string>

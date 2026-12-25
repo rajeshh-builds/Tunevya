@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
@@ -107,6 +108,7 @@ fun SongMenu(
   isFromCache: Boolean = false,
 ) {
   val context = LocalContext.current
+  val resources = LocalResources.current
   val database = LocalDatabase.current
   val playerConnection = LocalPlayerConnection.current ?: return
   val songState = database.song(originalSong.id).collectAsState(initial = originalSong)
@@ -144,7 +146,7 @@ fun SongMenu(
             if (exportDirectoryUri.isBlank()) {
               android.widget.Toast.makeText(
                   context,
-                  context.getString(R.string.export_directory_not_set),
+                  resources.getString(R.string.export_directory_not_set),
                   android.widget.Toast.LENGTH_SHORT
                 )
                 .show()
@@ -799,7 +801,7 @@ fun SongMenu(
                       if (exportDirectoryUri.isBlank()) {
                         android.widget.Toast.makeText(
                             context,
-                            context.getString(R.string.export_directory_not_set),
+                            resources.getString(R.string.export_directory_not_set),
                             android.widget.Toast.LENGTH_SHORT
                           )
                           .show()

@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
@@ -43,6 +44,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -89,6 +91,7 @@ import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
@@ -364,13 +367,9 @@ class MainActivity : ComponentActivity() {
   @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
   @OptIn(ExperimentalMaterial3Api::class)
   override fun onCreate(savedInstanceState: Bundle?) {
-    val splashScreen = installSplashScreen()
-    val splashStartTime = System.currentTimeMillis()
-    splashScreen.setKeepOnScreenCondition {
-      // Keep splash visible for exactly 3 seconds for brand cinematic luxury entry
-      System.currentTimeMillis() - splashStartTime < 3000L
-    }
+    installSplashScreen()
     super.onCreate(savedInstanceState)
+    echo.music.iad1tya.notifications.HabitNotificationManager.markAppOpened(this)
 
     try {
       startService(Intent(this, echo.music.iad1tya.playback.MusicService::class.java))
@@ -485,6 +484,36 @@ class MainActivity : ComponentActivity() {
     val enableDynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = false)
     val enableHighRefreshRate by rememberPreference(EnableHighRefreshRateKey, defaultValue = true)
     val context = LocalContext.current
+    val resources = LocalResources.current
+    var isFirstRun by rememberPreference(echo.music.iad1tya.constants.IsFirstRunKey, defaultValue = true)
+    val onboardingScope = rememberCoroutineScope()
+    val onboardingMarker = remember(context) {
+      java.io.File(
+        context.noBackupFilesDir,
+        echo.music.iad1tya.onboarding.OnboardingInstallPolicy.COMPLETION_MARKER,
+      )
+    }
+    val installTimes = remember(context) {
+      runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).let {
+          it.firstInstallTime to it.lastUpdateTime
+        }
+      }.getOrDefault(0L to Long.MAX_VALUE)
+    }
+    val forceOnboardingForQa = remember {
+      BuildConfig.DEBUG && intent.getBooleanExtra("force_onboarding", false)
+    }
+    var installOnboardingRequired by rememberSaveable {
+      mutableStateOf(
+        echo.music.iad1tya.onboarding.OnboardingInstallPolicy.shouldShow(
+          preferenceSaysFirstRun = false,
+          completionMarkerExists = onboardingMarker.exists(),
+          firstInstallTimeMs = installTimes.first,
+          lastUpdateTimeMs = installTimes.second,
+          forceForDebugQa = forceOnboardingForQa,
+        )
+      )
+    }
     var showDeveloperCreditDialog by remember { androidx.compose.runtime.mutableStateOf(false) }
     var showUpdateDialog by remember { androidx.compose.runtime.mutableStateOf(false) }
     var availableUpdateVersion by remember { androidx.compose.runtime.mutableStateOf("") }
@@ -526,6 +555,22 @@ class MainActivity : ComponentActivity() {
         // onDismiss below) — if the fetch fails here, retry on the next launch
         // instead of losing that version's release notes forever.
         whatsNewInfo = echo.music.iad1tya.echomusic.updater.fetchChangelogForVersion(currentVersion)
+      }
+    }
+
+    LaunchedEffect(isFirstRun, installTimes, onboardingMarker) {
+      val shouldSeedMarker =
+        echo.music.iad1tya.onboarding.OnboardingInstallPolicy.shouldSeedMigrationMarker(
+          preferenceSaysFirstRun = isFirstRun,
+          completionMarkerExists = onboardingMarker.exists(),
+          firstInstallTimeMs = installTimes.first,
+          lastUpdateTimeMs = installTimes.second,
+        )
+      if (shouldSeedMarker) {
+        withContext(Dispatchers.IO) {
+          onboardingMarker.parentFile?.mkdirs()
+          onboardingMarker.createNewFile()
+        }
       }
     }
 
@@ -636,6 +681,20 @@ class MainActivity : ComponentActivity() {
       pureBlack = pureBlack,
       themeColor = themeColor,
     ) {
+      if (isFirstRun || installOnboardingRequired) {
+        echo.music.iad1tya.ui.screens.OnboardingScreen(
+          onComplete = {
+            isFirstRun = false
+            installOnboardingRequired = false
+            onboardingScope.launch(Dispatchers.IO) {
+              onboardingMarker.parentFile?.mkdirs()
+              onboardingMarker.createNewFile()
+            }
+          }
+        )
+        return@echomusicTheme
+      }
+
       if (showDeveloperCreditDialog) {
         echo.music.iad1tya.echomusic.component.DeveloperCreditDialog(
           onDismiss = { showDeveloperCreditDialog = false }
@@ -648,7 +707,7 @@ class MainActivity : ComponentActivity() {
           onDismiss = { showUpdateDialog = false },
           onUpdate = {
             showUpdateDialog = false
-            val updateTitle = context.getString(R.string.system_update)
+            val updateTitle = resources.getString(R.string.system_update)
             navController.navigate("settings?highlightKey=" + android.net.Uri.encode(updateTitle))
           }
         )
@@ -701,57 +760,21 @@ class MainActivity : ComponentActivity() {
               Screens.MainScreens
             }
           }
-        var showStartupUpdateDialog by remember { mutableStateOf(false) }
-        var startupUpdateTag by remember { mutableStateOf("") }
-        var startupUpdateSize by remember { mutableStateOf("") }
-        var startupUpdateApkUrl by remember { mutableStateOf<String?>(null) }
-
         LaunchedEffect(Unit) {
-          checkForUpdate(
-            context = this@MainActivity,
-            onSuccess = { latestVersion, hasUpdate, _, apkSize, _, _, _, apkUrl ->
-              if (hasUpdate && !apkUrl.isNullOrEmpty()) {
-                startupUpdateTag = latestVersion
-                startupUpdateSize = apkSize
-                startupUpdateApkUrl = apkUrl
-                showStartupUpdateDialog = true
-              }
-            },
-            onError = {}
-          )
-        }
-
-        if (showStartupUpdateDialog && startupUpdateApkUrl != null) {
-          androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showStartupUpdateDialog = false },
-            title = {
-              androidx.compose.material3.Text(
-                text = "MyTunes Update Available ($startupUpdateTag)",
-                style = MaterialTheme.typography.titleLarge
-              )
-            },
-            text = {
-              androidx.compose.material3.Text(
-                text = "A new version of MyTunes ($startupUpdateSize MB) is ready with the latest features and fixes. Download and install now?"
-              )
-            },
-            confirmButton = {
-              androidx.compose.material3.TextButton(
-                onClick = {
-                  showStartupUpdateDialog = false
-                  val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(startupUpdateApkUrl))
-                  startActivity(intent)
+          if (getAutoUpdateCheckSetting(this@MainActivity)) {
+            checkForUpdate(
+              context = this@MainActivity,
+              onSuccess = { latestVersion, hasUpdate, changelog, _, _, description, _, apkUrl ->
+                if (hasUpdate && !apkUrl.isNullOrEmpty()) {
+                  availableUpdateVersion = latestVersion
+                  availableUpdateChangelog = changelog
+                  availableUpdateDescription = description
+                  showUpdateDialog = true
                 }
-              ) {
-                androidx.compose.material3.Text("Update Now", color = Color(0xFF1DB954))
-              }
-            },
-            dismissButton = {
-              androidx.compose.material3.TextButton(onClick = { showStartupUpdateDialog = false }) {
-                androidx.compose.material3.Text("Later")
-              }
-            }
-          )
+              },
+              onError = {}
+            )
+          }
         }
 
         val (useNewMiniPlayerDesign) =
@@ -890,7 +913,14 @@ class MainActivity : ComponentActivity() {
             }
           }
 
-        val playerMediaMetadata = playerConnection?.player?.currentMediaItem?.mediaMetadata
+        val optimisticMediaMetadata by
+          (playerConnection?.mediaMetadata?.collectAsState()
+            ?: remember { mutableStateOf(null) })
+        val playerMediaMetadata =
+          playerConnection?.player?.currentMediaItem?.mediaMetadata
+            ?: optimisticMediaMetadata?.let {
+              androidx.media3.common.MediaMetadata.Builder().setTitle(it.title).build()
+            }
         val hasDockedPlayerAccessory =
           useFloatingNavBar && playerMediaMetadata != null && !showRail && shouldShowNavigationBar
 
@@ -1062,7 +1092,7 @@ class MainActivity : ComponentActivity() {
 
         val currentTitle =
           when (navBackStackEntry?.destination?.route) {
-            Screens.Home.route -> "MyTunes"
+            Screens.Home.route -> "Tunevya"
             Screens.Search.route -> stringResource(R.string.search)
             Screens.Library.route -> stringResource(R.string.filter_library)
             Screens.ListenTogether.route -> stringResource(R.string.together)
@@ -1081,7 +1111,7 @@ class MainActivity : ComponentActivity() {
         val (liquidGlassBlurRadius) = rememberPreference(LiquidGlassBlurRadiusKey, defaultValue = 8f)
         val (liquidGlassLensHeight) = rememberPreference(LiquidGlassLensHeightKey, defaultValue = 0.5f)
         val (liquidGlassLensAmount) = rememberPreference(LiquidGlassLensAmountKey, defaultValue = 0.5f)
-        val (liquidGlassChromaticAberration) = rememberPreference(LiquidGlassChromaticAberrationKey, defaultValue = true)
+        val (liquidGlassChromaticAberration) = rememberPreference(LiquidGlassChromaticAberrationKey, defaultValue = false)
         val (liquidGlassDepthEffect) = rememberPreference(LiquidGlassDepthEffectKey, defaultValue = true)
         val (liquidGlassSurfaceTintColorInt) = rememberPreference(LiquidGlassSurfaceTintColorKey, defaultValue = 0)
         val (liquidGlassSurfaceOpacity) = rememberPreference(LiquidGlassSurfaceOpacityKey, defaultValue = 0.4f)
@@ -1148,24 +1178,33 @@ class MainActivity : ComponentActivity() {
                   TopAppBar(
                     title = {
                       if (navBackStackEntry?.destination?.route == Screens.Home.route) {
-                        Column {
-                          Text(
-                            text = "MyTunes",
-                            style =
-                              MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 22.sp
-                              ),
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                          androidx.compose.foundation.Image(
+                            painter = painterResource(R.drawable.ic_tunevya_logo),
+                            contentDescription = "Tunevya Logo",
+                            modifier = Modifier.size(32.dp),
                           )
-                          Text(
-                            text = "Developed by Rajesh",
-                            style =
-                              MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.primary
-                              ),
-                          )
+                          Spacer(Modifier.width(10.dp))
+                          Column {
+                            Text(
+                              text = "Tunevya",
+                              style =
+                                MaterialTheme.typography.titleLarge.copy(
+                                  fontWeight = FontWeight.Bold,
+                                  fontSize = 22.sp,
+                                  letterSpacing = (-0.4).sp,
+                                ),
+                            )
+                            Text(
+                              text = "Every beat finds you.",
+                              style =
+                                MaterialTheme.typography.labelSmall.copy(
+                                  fontWeight = FontWeight.Medium,
+                                  fontSize = 11.sp,
+                                  color = MaterialTheme.colorScheme.primary,
+                                ),
+                            )
+                          }
                         }
                       } else {
                         Text(
@@ -1179,43 +1218,27 @@ class MainActivity : ComponentActivity() {
                       }
                     },
                     actions = {
-                      if (showHistoryButton) {
-                        IconButton(onClick = { navController.navigate("history") }) {
-                          Icon(
-                            painter = painterResource(R.drawable.music_history),
-                            contentDescription = stringResource(R.string.history)
-                          )
-                        }
-                      }
-                      IconButton(onClick = { navController.navigate("stats") }) {
-                        Icon(
-                          painter = painterResource(R.drawable.stats),
-                          contentDescription = stringResource(R.string.stats)
-                        )
-                      }
-                      if (listenTogetherInTopBar) {
-                        IconButton(
-                          onClick = { navController.navigate("listen_together_from_topbar") }
-                        ) {
-                          Icon(
-                            painter = painterResource(R.drawable.group_outlined),
-                            contentDescription = stringResource(R.string.together)
-                          )
-                        }
-                      }
-                      IconButton(onClick = { showSettingDialoge = true }) {
+                      IconButton(onClick = { navController.navigate("profile") { launchSingleTop = true } }) {
+                        val localAvatar = remember { echo.music.iad1tya.ui.screens.getLocalProfileAvatarFile(this@MainActivity) }
                         BadgedBox(badge = {}) {
-                          if (accountImageUrl != null) {
+                          if (localAvatar != null) {
+                            AsyncImage(
+                              model = localAvatar,
+                              contentDescription = "Profile",
+                              contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                              modifier = Modifier.size(28.dp).clip(CircleShape)
+                            )
+                          } else if (accountImageUrl != null) {
                             AsyncImage(
                               model = accountImageUrl,
                               contentDescription = stringResource(R.string.account),
-                              modifier = Modifier.size(24.dp).clip(CircleShape)
+                              modifier = Modifier.size(28.dp).clip(CircleShape)
                             )
                           } else {
                             Icon(
-                              painter = painterResource(R.drawable.settings),
-                              contentDescription = stringResource(R.string.account),
-                              modifier = Modifier.size(24.dp)
+                              painter = painterResource(R.drawable.person),
+                              contentDescription = "Profile",
+                              modifier = Modifier.size(26.dp)
                             )
                           }
                         }
@@ -1632,8 +1655,7 @@ class MainActivity : ComponentActivity() {
               onNavigate = { route ->
                 showSettingDialoge = false
                 navController.navigate(route)
-              },
-              homeViewModel = homeViewModel
+              }
             )
           }
 

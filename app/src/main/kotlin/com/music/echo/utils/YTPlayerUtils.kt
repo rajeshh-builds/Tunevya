@@ -17,6 +17,7 @@ import com.music.innertube.models.YouTubeClient.Companion.WEB_CREATOR
 import com.music.innertube.models.YouTubeClient.Companion.WEB_REMIX
 import com.music.innertube.models.response.PlayerResponse
 import echo.music.iad1tya.constants.AudioQuality
+import echo.music.iad1tya.playback.PlaybackNetworkPolicy
 import echo.music.iad1tya.utils.YTPlayerUtils.MAIN_CLIENT
 import echo.music.iad1tya.utils.YTPlayerUtils.STREAM_FALLBACK_CLIENTS
 import echo.music.iad1tya.utils.YTPlayerUtils.validateStatus
@@ -954,7 +955,23 @@ object YTPlayerUtils {
       }
     }
 
-    val format = availableFormats.maxByOrNull { it.bitrate * 1 + (if (it.mimeType.startsWith("audio/webm")) 10240 else 0) }
+    val constrained = connectivityManager.isActiveNetworkMetered
+    val constrainedFormats =
+      availableFormats.filter {
+        PlaybackNetworkPolicy.isBitrateAllowed(it.bitrate, constrained = constrained)
+      }
+    val candidates =
+      if (constrained && constrainedFormats.isEmpty()) {
+        availableFormats.minByOrNull { it.bitrate }?.let(::listOf).orEmpty()
+      } else if (constrained) {
+        constrainedFormats
+      } else {
+        availableFormats
+      }
+    val format =
+      candidates.maxByOrNull {
+        it.bitrate + if (it.mimeType.startsWith("audio/webm")) 10_240 else 0
+      }
 
     if (format != null) {
       Timber.tag(logTag).d("Selected format: ${format.mimeType}, bitrate: ${format.bitrate}")
@@ -1187,7 +1204,7 @@ object YTPlayerUtils {
                 val bitrate = stream.optInt("bitrate", 0)
                 if (bitrate > bestBitrate) {
                   bestBitrate = bitrate
-                  bestUrl = stream.optString("url", null)
+                  bestUrl = stream.optString("url", "").takeIf { it.isNotEmpty() }
                 }
               }
             }

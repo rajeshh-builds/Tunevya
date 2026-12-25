@@ -97,6 +97,13 @@ class App : Application(), SingletonImageLoader.Factory {
     echo.music.iad1tya.utils.cipher.CipherDeobfuscator.initialize(this)
     echo.music.iad1tya.utils.YTPlayerUtils.initialize()
 
+    // Initialize always-on Firebase backend (Auth, Firestore, FCM) — zero 7-day auto-pause.
+    echo.music.iad1tya.data.firebase.FirebaseManager.init(this)
+
+    // Initialize opt-in, anti-spam habit notifications (max 1/day, quiet hours respected).
+    echo.music.iad1tya.notifications.HabitNotificationManager.init(this)
+    echo.music.iad1tya.notifications.HabitNotificationWorker.schedule(this)
+
     if (BuildConfig.DEBUG) {
       Timber.plant(Timber.DebugTree())
     }

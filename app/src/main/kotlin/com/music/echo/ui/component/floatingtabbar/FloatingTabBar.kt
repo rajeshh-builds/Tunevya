@@ -1113,7 +1113,7 @@ object FloatingTabBarDefaults {
   fun sizes(
     tabBarContentPadding: PaddingValues = PaddingValues(vertical = 2.dp, horizontal = 4.dp),
     tabInlineContentPadding: PaddingValues = PaddingValues(10.dp),
-    tabExpandedContentPadding: PaddingValues = PaddingValues(vertical = 2.dp, horizontal = 20.dp),
+    tabExpandedContentPadding: PaddingValues = PaddingValues(vertical = 2.dp, horizontal = 12.dp),
     componentSpacing: Dp = 8.dp,
     tabSpacing: Dp = 0.dp,
   ): FloatingTabBarSizes =

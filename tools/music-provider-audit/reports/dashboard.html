@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tunevya — Music API Feasibility Dashboard</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 24px; }
+    .header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #334155; padding-bottom: 16px; margin-bottom: 24px; }
+    .header h1 { margin: 0; font-size: 1.75rem; color: #38bdf8; }
+    .meta { color: #94a3b8; font-size: 0.9rem; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .kpi { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; }
+    .kpi .label { font-size: 0.78rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .val { font-size: 1.5rem; font-weight: 700; margin-top: 6px; color: #f8fafc; }
+    .rec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .rec-card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px; }
+    .rec-prov { font-weight: 700; font-size: 1rem; margin-bottom: 8px; }
+    .rec-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 0.8rem; margin-bottom: 8px; }
+    .badge-go { background: #065f46; color: #6ee7b7; }
+    .badge-conditional-go { background: #78350f; color: #fcd34d; }
+    .badge-no-go { background: #7f1d1d; color: #fca5a5; }
+    .badge-pending-credentials { background: #334155; color: #cbd5e1; }
+    .chart-wrap { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 12px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Tunevya — Multilingual Music API Feasibility Dashboard</h1>
+    <div class="meta">Generated (UTC): 2026-12-10T09:37:14.524646+00:00</div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="label">Total Songs Tested</div><div class="val">120</div></div>
+    <div class="kpi"><div class="label">Active API Success Rate</div><div class="val">90.8%</div></div>
+    <div class="kpi"><div class="label">Avg API Response Time</div><div class="val">839.7 ms</div></div>
+    <div class="kpi"><div class="label">Verified Original Matches</div><div class="val">0</div></div>
+    <div class="kpi"><div class="label">Uncertain &amp; Covers</div><div class="val">80</div></div>
+    <div class="kpi"><div class="label">Accessible Streams</div><div class="val">46</div></div>
+    <div class="kpi"><div class="label">Restricted / Unavailable</div><div class="val">138</div></div>
+    <div class="kpi"><div class="label">Licensing Verified</div><div class="val">2</div></div>
+  </div>
+
+  <div class="rec-grid">
+    
+        <div class="rec-card">
+          <div class="rec-prov">AUDIUS</div>
+          <div class="rec-badge badge-no-go">NO-GO (NOT PRIMARY)</div>
+          <p>Rejected as primary provider: 0/120 verified original matches (0.0%), only 2/120 licensing-verified, and 51 unverified user uploads. Retained only as UGC baseline.</p>
+        </div>
+        
+        <div class="rec-card">
+          <div class="rec-prov">JAMENDO</div>
+          <div class="rec-badge badge-pending-credentials">PENDING_CREDENTIALS</div>
+          <p>JAMENDO_CLIENT_ID not set; Jamendo testing marked as pending.</p>
+        </div>
+        
+        <div class="rec-card">
+          <div class="rec-prov">APPLE_ITUNES_PUBLIC</div>
+          <div class="rec-badge badge-conditional-go">CONDITIONAL GO (COVERAGE BENCHMARK)</div>
+          <p>Official Apple India catalog matched 73/120 (60.8%) original recordings with 97 accessible 30s previews. Full-length playback requires Apple MusicKit + user subscription.</p>
+        </div>
+        
+        <div class="rec-card">
+          <div class="rec-prov">APPLE_MUSICKIT</div>
+          <div class="rec-badge badge-pending-credentials">PENDING_CREDENTIALS</div>
+          <p>Requires Apple Developer Program ($99/yr), MusicKit JWT (.p8 key), and end-user Apple Music subscription for full-length Android SDK streaming.</p>
+        </div>
+        
+        <div class="rec-card">
+          <div class="rec-prov">TUNED_GLOBAL</div>
+          <div class="rec-badge badge-pending-credentials">PENDING_COMMERCIAL_AGREEMENT</div>
+          <p>B2B enterprise music platform; requires commercial contract and BYOL or Tuned Global licensing agreement.</p>
+        </div>
+        
+        <div class="rec-card">
+          <div class="rec-prov">DIRECT_INDIAN_LABELS</div>
+          <div class="rec-badge badge-pending-credentials">PENDING_COMMERCIAL_AGREEMENT</div>
+          <p>Requires direct master licensing (T-Series, Aditya Music, Saregama, Sony Music India, Lahari, Think Music) plus IPRS publishing clearance.</p>
+        </div>
+        
+  </div>
+
+  <div class="chart-wrap">
+    <div style="height:760px; width:100%;">                        <script>window.PlotlyConfig = {MathJaxConfig: 'local'};</script>
+        <script charset="utf-8" src="https://cdn.plot.ly/plotly-4.1.1.min.js" integrity="sha256-O24V1F27f8pb0glCkelh3cVHLNiHAJ5gCaVtq2aNch8=" crossorigin="anonymous"></script>                <div id="5907b5ec-4e8f-4374-8fcd-b65bfd7ebe25" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("5907b5ec-4e8f-4374-8fcd-b65bfd7ebe25")) {                    Plotly.newPlot(                        "5907b5ec-4e8f-4374-8fcd-b65bfd7ebe25",                        [{"marker":{"color":"#10b981"},"name":"VERIFIED_ORIGINAL","x":["Telugu","Hindi","Tamil","Malayalam","Kannada","English"],"y":[0,0,0,0,0,0],"type":"bar","xaxis":"x","yaxis":"y"},{"marker":{"color":"#f59e0b"},"name":"POSSIBLE_MATCH","x":["Telugu","Hindi","Tamil","Malayalam","Kannada","English"],"y":[9,11,12,9,5,5],"type":"bar","xaxis":"x","yaxis":"y"},{"marker":{"color":"#8b5cf6"},"name":"COVER_OR_REMIX","x":["Telugu","Hindi","Tamil","Malayalam","Kannada","English"],"y":[4,3,2,2,3,15],"type":"bar","xaxis":"x","yaxis":"y"},{"marker":{"color":"#3b82f6"},"name":"PREVIEW_ONLY","x":["Telugu","Hindi","Tamil","Malayalam","Kannada","English"],"y":[17,20,17,16,11,13],"type":"bar","xaxis":"x","yaxis":"y"},{"marker":{"color":"#ef4444"},"name":"ACCESS_RESTRICTED","x":["Telugu","Hindi","Tamil","Malayalam","Kannada","English"],"y":[0,0,0,0,0,0],"type":"bar","xaxis":"x","yaxis":"y"},{"marker":{"color":"#64748b"},"name":"NOT_FOUND","x":["Telugu","Hindi","Tamil","Malayalam","Kannada","English"],"y":[10,6,6,9,13,0],"type":"bar","xaxis":"x","yaxis":"y"},{"marker":{"color":"#991b1b"},"name":"API_ERROR","x":["Telugu","Hindi","Tamil","Malayalam","Kannada","English"],"y":[0,0,3,4,8,7],"type":"bar","xaxis":"x","yaxis":"y"},{"marker":{"color":"#0ea5e9"},"name":"API Success %","showlegend":false,"x":["audius","jamendo","apple_itunes_public","apple_musickit","tuned_global","direct_indian_labels"],"y":[100.0,0.0,81.67,0.0,0.0,0.0],"type":"bar","xaxis":"x2","yaxis":"y2"},{"marker":{"color":"#f97316"},"name":"Avg Latency (ms)","showlegend":false,"x":["audius","jamendo","apple_itunes_public","apple_musickit","tuned_global","direct_indian_labels"],"y":[1001.63,0.0,641.42,0.0,0.0,0.0],"type":"bar","xaxis":"x2","yaxis":"y2"},{"marker":{"color":"#10b981"},"name":"Original Recording Matched","x":["audius","jamendo","apple_itunes_public","apple_musickit","tuned_global","direct_indian_labels"],"y":[0,0,73,0,0,0],"type":"bar","xaxis":"x3","yaxis":"y3"},{"marker":{"color":"#22c55e"},"name":"Full Stream Accessible","x":["audius","jamendo","apple_itunes_public","apple_musickit","tuned_global","direct_indian_labels"],"y":[46,0,0,0,0,0],"type":"bar","xaxis":"x3","yaxis":"y3"},{"marker":{"color":"#3b82f6"},"name":"30s Preview Accessible","x":["audius","jamendo","apple_itunes_public","apple_musickit","tuned_global","direct_indian_labels"],"y":[0,0,97,0,0,0],"type":"bar","xaxis":"x3","yaxis":"y3"},{"marker":{"color":"#06b6d4"},"name":"Licensing Verified","x":["audius","jamendo","apple_itunes_public","apple_musickit","tuned_global","direct_indian_labels"],"y":[2,0,0,0,0,0],"type":"bar","xaxis":"x3","yaxis":"y3"},{"hole":0.4,"labels":["PREVIEW_ONLY","POSSIBLE_MATCH","NOT_FOUND","COVER_OR_REMIX","API_ERROR"],"values":[94,51,44,29,22],"type":"pie","domain":{"x":[0.55,1.0],"y":[0.0,0.375]}}],                        {"template":{"data":{"barpolar":[{"marker":{"line":{"color":"rgb(17,17,17)","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#f2f5fa"},"error_y":{"color":"#f2f5fa"},"marker":{"line":{"color":"rgb(17,17,17)","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#A2B1C6","gridcolor":"#506784","linecolor":"#506784","minorgridcolor":"#506784","startlinecolor":"#A2B1C6"},"baxis":{"endlinecolor":"#A2B1C6","gridcolor":"#506784","linecolor":"#506784","minorgridcolor":"#506784","startlinecolor":"#A2B1C6"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"line":{"color":"#283442"}},"type":"scattergl"}],"scattermap":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermap"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"marker":{"line":{"color":"#283442"}},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#506784"},"line":{"color":"rgb(17,17,17)"}},"header":{"fill":{"color":"#2a3f5f"},"line":{"color":"rgb(17,17,17)"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#f2f5fa","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#f2f5fa"},"geo":{"bgcolor":"rgb(17,17,17)","lakecolor":"rgb(17,17,17)","landcolor":"rgb(17,17,17)","showlakes":true,"showland":true,"subunitcolor":"#506784"},"hoverlabel":{"align":"left"},"hovermode":"closest","paper_bgcolor":"rgb(17,17,17)","plot_bgcolor":"rgb(17,17,17)","polar":{"angularaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"bgcolor":"rgb(17,17,17)","radialaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"},"yaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"},"zaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"}},"shapedefaults":{"line":{"color":"#f2f5fa"}},"sliderdefaults":{"bgcolor":"#C8D4E3","bordercolor":"rgb(17,17,17)","borderwidth":1,"tickwidth":0},"ternary":{"aaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"baxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"bgcolor":"rgb(17,17,17)","caxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""}},"title":{"x":0.05},"updatemenudefaults":{"bgcolor":"#506784","borderwidth":0},"xaxis":{"automargin":true,"gridcolor":"#283442","linecolor":"#506784","ticks":"","title":{"standoff":15},"zerolinecolor":"#283442","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"#283442","linecolor":"#506784","ticks":"","title":{"standoff":15},"zerolinecolor":"#283442","zerolinewidth":2}}},"xaxis":{"anchor":"y","domain":[0.0,0.45]},"yaxis":{"anchor":"x","domain":[0.625,1.0]},"xaxis2":{"anchor":"y2","domain":[0.55,1.0]},"yaxis2":{"anchor":"x2","domain":[0.625,1.0]},"xaxis3":{"anchor":"y3","domain":[0.0,0.45]},"yaxis3":{"anchor":"x3","domain":[0.0,0.375]},"annotations":[{"font":{"size":16},"showarrow":false,"text":"Original Recording Coverage by Language (Active APIs)","x":0.225,"xanchor":"center","xref":"paper","y":1.0,"yanchor":"bottom","yref":"paper"},{"font":{"size":16},"showarrow":false,"text":"Provider API Success Rate & Avg Latency","x":0.775,"xanchor":"center","xref":"paper","y":1.0,"yanchor":"bottom","yref":"paper"},{"font":{"size":16},"showarrow":false,"text":"Original Coverage vs. Streaming vs. Licensing","x":0.225,"xanchor":"center","xref":"paper","y":0.375,"yanchor":"bottom","yref":"paper"},{"font":{"size":16},"showarrow":false,"text":"Overall Classification Distribution (Active APIs)","x":0.775,"xanchor":"center","xref":"paper","y":0.375,"yanchor":"bottom","yref":"paper"}],"margin":{"t":60,"b":40,"l":40,"r":40},"barmode":"stack","height":760,"paper_bgcolor":"#0f172a","plot_bgcolor":"#1e293b"},                        {"responsive": true}                    )                };            </script>        </div>
+  </div>
+</body>
+</html>

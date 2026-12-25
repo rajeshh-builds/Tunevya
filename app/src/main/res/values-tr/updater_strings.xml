@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="server_error">Sunucu hatası (%1$s)</string>
+    <string name="server_error">Sunucu hatası (%1$d)</string>
     <string name="playing_status">Çalıyor</string>
     <string name="paused_status">Duraklatıldı</string>
     <string name="download_progress_channel">İndirme İlerlemesi</string>

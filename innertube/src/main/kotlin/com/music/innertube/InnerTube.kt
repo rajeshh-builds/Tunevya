@@ -374,7 +374,7 @@ class InnerTube {
     videoId: String,
   ) = withRetry {
     httpClient.post("https://music.youtube.com/youtubei/v1/get_transcript") {
-      parameter("key", "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX3")
+      parameter("key", YouTubeApiKey.KEY)
       headers { append("Content-Type", "application/json") }
       setBody(
         GetTranscriptBody(
@@ -762,7 +762,7 @@ class InnerTube {
           append("Authorization", "SAPISIDHASH ${currentTime}_${sapisidHash}")
         }
       }
-      parameter("key", "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX3")
+      parameter("key", YouTubeApiKey.KEY)
       parameter("prettyPrint", false)
       setBody(requestBody)
     }

@@ -1,0 +1,121 @@
+id,title,native_title,artist,album_or_film,language,category,release_year,expected_duration_sec,expected_label
+TEL-001,Naatu Naatu,నాటు నాటు,Rahul Sipligunj & Kaala Bhairava,RRR,Telugu,Recent Film,2022,216,Lahari Music / T-Series
+TEL-002,Srivalli,శ్రీవల్లి,Sid Sriram,Pushpa: The Rise,Telugu,Recent Film,2021,221,Aditya Music
+TEL-003,Oo Antava Oo Oo Antava,ఊ అంటావా ఊ ఊ అంటావా,Indravathi Chauhan,Pushpa: The Rise,Telugu,Recent Film,2021,223,Aditya Music
+TEL-004,Butta Bomma,బుట్ట బొమ్మ,Armaan Malik,Ala Vaikunthapurramuloo,Telugu,Popular Film,2020,198,Aditya Music
+TEL-005,Samajavaragamana,సమజవరగమన,Sid Sriram,Ala Vaikunthapurramuloo,Telugu,Popular Film,2019,219,Aditya Music
+TEL-006,Ramuloo Ramulaa,రాములో రాములా,Anurag Kulkarni & Mangli,Ala Vaikunthapurramuloo,Telugu,Popular Film,2019,264,Aditya Music
+TEL-007,Inkem Inkem Inkem Kaavaale,ఇంకేం ఇంకేం ఇంకేం కావాలే,Sid Sriram,Geetha Govindam,Telugu,Popular Film,2018,266,Aditya Music
+TEL-008,Vachinde,వచ్చిందే,Madhu Priya & Ramky,Fidaa,Telugu,Popular Film,2017,224,Aditya Music
+TEL-009,Dheevara,ధీవర,Ramya Behara & Deepu,Baahubali: The Beginning,Telugu,Popular Film,2015,343,Lahari Music
+TEL-010,Saahore Baahubali,సాహోరే బాహుబలి,Daler Mehndi & M.M. Keeravaani,Baahubali 2: The Conclusion,Telugu,Popular Film,2017,202,Lahari Music
+TEL-011,Kurchi Madathapetti,కుర్చీ మడతపెట్టి,Sri Krishna & Sahithi Chaganti,Guntur Kaaram,Telugu,Recent Film,2024,217,Aditya Music
+TEL-012,Chuttamalle,చుట్టమల్లె,Shilpa Rao,Devara: Part 1,Telugu,Recent Film,2024,222,T-Series
+TEL-013,Fear Song,ఫియర్ సాంగ్,Anirudh Ravichander,Devara: Part 1,Telugu,Recent Film,2024,195,T-Series
+TEL-014,Nuvvosthanante Nenoddantana,నువ్వొస్తానంటే నేనొద్దంటానా,S.P. Balasubrahmanyam & Chitra,Varsham,Telugu,Older Classic,2004,295,Aditya Music
+TEL-015,Aamani Paadave,ఆమని పాడవే,S.P. Balasubrahmanyam & S. Janaki,Geethanjali,Telugu,Older Classic,1989,282,Echo / Aditya Music
+TEL-016,Jagadananda Karaka,జగదానంద కారక,S.P. Balasubrahmanyam & Shreya Ghoshal,Sri Rama Rajyam,Telugu,Older Classic,2011,291,Aditya Music
+TEL-017,Seethakoka Chiluka,సీతాకోక చిలుక,S.P. Balasubrahmanyam & S. Janaki,Sagara Sangamam,Telugu,Older Classic,1983,260,Saregama
+TEL-018,Pilla Chao,పిల్లా చావ్,Rahul Nambiar,Businessman,Telugu,Popular Film,2012,240,Aditya Music
+TEL-019,Nuvvu Nuvvu,నువ్వు నువ్వు,Sumangali,Khadgam,Telugu,Older Classic,2002,315,Aditya Music
+TEL-020,Bullet Song,బుల్లెట్ సాంగ్,Silambarasan TR & Haripriya,The Warriorr,Telugu,Independent / Crossover,2022,226,Aditya Music
+HIN-001,Kesariya,केसरिया,Arijit Singh,Brahmastra,Hindi,Recent Film,2022,268,Sony Music India
+HIN-002,Chaleya,चलेया,Arijit Singh & Shilpa Rao,Jawan,Hindi,Recent Film,2023,200,T-Series
+HIN-003,Tum Hi Ho,तुम ही हो,Arijit Singh,Aashiqui 2,Hindi,Popular Film,2013,262,T-Series
+HIN-004,Channa Mereya,चन्ना मेरेया,Arijit Singh,Ae Dil Hai Mushkil,Hindi,Popular Film,2016,289,Sony Music India
+HIN-005,Kal Ho Naa Ho,कल हो ना हो,Sonu Nigam,Kal Ho Naa Ho,Hindi,Older Classic,2003,321,Sony Music India
+HIN-006,Tujh Mein Rab Dikhta Hai,तुझ में रब दिखता है,Roop Kumar Rathod,Rab Ne Bana Di Jodi,Hindi,Older Classic,2008,281,YRF Music
+HIN-007,Chaiyya Chaiyya,छैंया छैंया,Sukhwinder Singh & Sapna Awasthi,Dil Se..,Hindi,Older Classic,1998,414,Venus / Tips
+HIN-008,Tujhe Dekha To,तुझे देखा तो,Kumar Sanu & Lata Mangeshkar,Dilwale Dulhania Le Jayenge,Hindi,Older Classic,1995,302,Saregama
+HIN-009,Lag Ja Gale,लग जा गले,Lata Mangeshkar,Woh Kaun Thi?,Hindi,Older Classic,1964,257,Saregama
+HIN-010,Kun Faya Kun,कुन फाया कुन,A.R. Rahman & Javed Ali & Mohit Chauhan,Rockstar,Hindi,Popular Film,2011,473,T-Series
+HIN-011,Raataan Lambiyan,रातां लंबियां,Jubin Nautiyal & Asees Kaur,Shershaah,Hindi,Recent Film,2021,230,Sony Music India
+HIN-012,Apna Bana Le,अपना बना ले,Arijit Singh,Bhediya,Hindi,Recent Film,2022,261,Zee Music Company
+HIN-013,Satranga,सतरंगा,Arijit Singh,Animal,Hindi,Recent Film,2023,271,T-Series
+HIN-014,Tauba Tauba,तौबा तौबा,Karan Aujla,Bad Newz,Hindi,Recent Film,2024,207,Saregama
+HIN-015,Pasoori,पसूरी,Ali Sethi & Shae Gill,Coke Studio Season 14,Hindi,Independent / Indie,2022,224,Coke Studio
+HIN-016,Kho Gaye Hum Kahan,खो गए हम कहाँ,Jasleen Royal & Prateek Kuhad,Baar Baar Dekho,Hindi,Popular Film,2016,213,Zee Music Company
+HIN-017,Cold/Mess,कोल्ड/मेस,Prateek Kuhad,Cold/Mess EP,Hindi,Independent / Indie,2018,225,Prateek Kuhad / Elektra
+HIN-018,Alag Aasmaan,अलग आसमान,Anuv Jain,Alag Aasmaan (Single),Hindi,Independent / Indie,2020,213,Anuv Jain
+HIN-019,Husn,हुस्न,Anuv Jain,Husn (Single),Hindi,Independent / Indie,2023,217,Anuv Jain
+HIN-020,Maa Tujhe Salaam,माँ तुझे सलाम,A.R. Rahman,Vande Mataram,Hindi,Independent / Indie,1997,373,Sony Music India
+TAM-001,Why This Kolaveri Di,வொய் திஸ் கொலவெறி டி,Dhanush,3,Tamil,Popular Film,2011,246,Sony Music India
+TAM-002,Rowdy Baby,ரவுடி பேபி,Dhanush & Dhee,Maari 2,Tamil,Popular Film,2018,284,Wunderbar Studios / Divo
+TAM-003,Vaathi Coming,வாத்தி கம்மிங்,Anirudh Ravichander & Gana Balachandar,Master,Tamil,Popular Film,2020,230,Sony Music India
+TAM-004,Arabic Kuthu,அரபிக் குத்து,Anirudh Ravichander & Jonita Gandhi,Beast,Tamil,Recent Film,2022,279,Sun Pictures
+TAM-005,Kaavaalaa,காவாலா,Shilpa Rao & Anirudh Ravichander,Jailer,Tamil,Recent Film,2023,190,Sun Pictures
+TAM-006,Hukum,ஹுக்கும்,Anirudh Ravichander,Jailer,Tamil,Recent Film,2023,207,Sun Pictures
+TAM-007,Naa Ready,நா ரெடி,Vijay & Anirudh Ravichander & Asal Kolaar,Leo,Tamil,Recent Film,2023,248,Sony Music India
+TAM-008,Manasilaayo,மனசிலாயோ,Malaysia Vasudevan & Yugendran & Anirudh Ravichander,Vettaiyan,Tamil,Recent Film,2024,235,Sony Music India
+TAM-009,Munbe Vaa,முன்பே வா,Shreya Ghoshal & Naresh Iyer,Sillunu Oru Kaadhal,Tamil,Older Classic,2006,358,Star Music
+TAM-010,Vaseegara,வசீகரா,Bombay Jayashri,Minnale,Tamil,Older Classic,2001,299,Sa Re Ga Ma
+TAM-011,Uyire Uyire,உயிரே உயிரே,Hariharan & K.S. Chithra,Bombay,Tamil,Older Classic,1995,436,Pyramid / Saregama
+TAM-012,Ilaya Nila,இளைய நிலா,S.P. Balasubrahmanyam,Payanangal Mudivathillai,Tamil,Older Classic,1982,276,Echo / Saregama
+TAM-013,Kanmani Anbodu Kadhalan,கண்மணி அன்போடு காதலன்,Kamal Haasan & S. Janaki,Guna,Tamil,Older Classic,1991,318,Pyramid
+TAM-014,Enjoy Enjaami,என்ஜாய் எஞ்சாமி,Dhee & Arivu,Maajja (Single),Tamil,Independent / Indie,2021,252,Maajja
+TAM-015,Katchi Sera,கட்சி சேர,Sai Abhyankkar,Think Indie (Single),Tamil,Independent / Indie,2024,183,Think Music
+TAM-016,Aasa Kooda,ஆசை கூட,Sai Abhyankkar & Sai Smriti,Think Indie (Single),Tamil,Independent / Indie,2024,215,Think Music
+TAM-017,Nenjukkul Peidhidum,நெஞ்சுக்குள் பெய்திடும்,Hariharan & Devan Ekambaram,Vaaranam Aayiram,Tamil,Popular Film,2008,369,Sony Music India
+TAM-018,Kannathil Muthamittal,கன்னத்தில் முத்தமிட்டால்,Chinmayi & P. Jayachandran,Kannathil Muthamittal,Tamil,Older Classic,2002,385,Tips
+TAM-019,Thalli Pogathey,தள்ளி போகாதே,Sid Sriram,Achcham Yenbadhu Madamaiyada,Tamil,Popular Film,2016,266,Ondrága Entertainment
+TAM-020,Neeye Oli,நீயே ஒளி,Shan Vincent de Paul & Navz-47 & Santhosh Narayanan,Sarpatta Parambarai,Tamil,Independent / Crossover,2021,238,Think Music
+MAL-001,Jimikki Kammal,ജിമിക്കി കമ്മൽ,Vineeth Sreenivasan & Renjith Unni,Velipadinte Pusthakam,Malayalam,Popular Film,2017,199,Satyam Audios
+MAL-002,Malare,മലരേ,Vijay Yesudas,Premam,Malayalam,Popular Film,2015,313,Muzik 247
+MAL-003,Illuminati,ഇല്ലുമിനാറ്റി,Dabzee & Sushin Shyam,Aavesham,Malayalam,Recent Film,2024,213,Think Music
+MAL-004,Kudukku,കുടുക്ക്,Vineeth Sreenivasan,Love Action Drama,Malayalam,Popular Film,2019,211,Muzik 247
+MAL-005,Darshana,ദർശന,Hesham Abdul Wahab & Darshana Rajendran,Hridayam,Malayalam,Recent Film,2021,231,Think Music
+MAL-006,Pottu Thotta Pournami,പൊട്ടു തൊട്ട പൗർണ്ണമി,K.J. Yesudas,Oru Vadakkan Veeragatha,Malayalam,Older Classic,1989,270,Satyam Audios
+MAL-007,Harimuraleeravam,ഹരിമുരളീരവം,K.J. Yesudas,Aaraam Thampuran,Malayalam,Older Classic,1997,315,Satyam Audios
+MAL-008,Pramadavanam,പ്രമദവനം,K.J. Yesudas,His Highness Abdullah,Malayalam,Older Classic,1990,295,Tharangini
+MAL-009,Jeevamshamayi,ജീവാംശമായി,K.S. Harisankar & Shreya Ghoshal,Theevandi,Malayalam,Popular Film,2018,266,Muzik 247
+MAL-010,Pavizha Mazha,പവിഴ മഴ,K.S. Harisankar,Athiran,Malayalam,Popular Film,2019,277,Muzik 247
+MAL-011,Kalapakkaara,കലാപക്കാര,Shreya Ghoshal & Benny Dayal,King of Kotha,Malayalam,Recent Film,2023,221,Sony Music South
+MAL-012,Kuthanthram,കുതന്ത്രം,Vedan & Sushin Shyam,Manjummel Boys,Malayalam,Recent Film,2024,183,Think Music
+MAL-013,Aaradhike,ആരാധികേ,Sooraj Santhosh & Madhuvanthi Narayan,Ambili,Malayalam,Popular Film,2019,291,E4 Entertainment
+MAL-014,Entammede Jimikki Kammal,എന്റമ്മേടെ ജിമിക്കി കമ്മൽ,Vineeth Sreenivasan,Velipadinte Pusthakam,Malayalam,Popular Film,2017,199,Satyam Audios
+MAL-015,Periyone,പെരിയോനേ,Jithin Raj & A.R. Rahman,Aadujeevitham,Malayalam,Recent Film,2024,254,Visual Romance
+MAL-016,Thaniye Mizhikal,തനിയെ മിഴികൾ,Sooraj Santhosh,Guppy,Malayalam,Popular Film,2016,258,Muzik 247
+MAL-017,Mizhikalil Ninnum,മിഴികളിൽ നിന്നും,Thaikkudam Bridge,Navarasam,Malayalam,Independent / Indie,2016,320,Thaikkudam Bridge
+MAL-018,Navarasam,നവരസം,Thaikkudam Bridge,Navarasam,Malayalam,Independent / Indie,2015,342,Thaikkudam Bridge
+MAL-019,Pala Palli,പാലാ പള്ളി,Athul Narukara,Kaduva,Malayalam,Recent Film,2022,226,Magic Frames
+MAL-020,Chekuthan,ചെകുത്താൻ,Avial,Avial (Album),Malayalam,Independent / Indie,2008,274,Phat Phish Records
+KAN-001,Belageddu,ಬೆಳಗೆದ್ದು,Vijay Prakash,Kirik Party,Kannada,Popular Film,2016,214,Paramvah Music
+KAN-002,Thirboki Jeevana,ತಿರ್ಬೋಕಿ ಜೀವನ,B. Ajaneesh Loknath,Kirik Party,Kannada,Popular Film,2016,238,Paramvah Music
+KAN-003,Salaam Rocky Bhai,ಸಲಾಂ ರಾಕಿ ಭಾಯ್,Vijay Prakash & Santhosh Venky,K.G.F: Chapter 1,Kannada,Popular Film,2018,245,Lahari Music
+KAN-004,Toofan,ತೂಫಾನ್,Sandesh Datta & Santhosh Venky,K.G.F: Chapter 2,Kannada,Recent Film,2022,217,Lahari Music
+KAN-005,Varaha Roopam,ವರಾಹ ರೂಪಂ,Sai Vignesh,Kantara,Kannada,Recent Film,2022,277,Hombale Films
+KAN-006,Singara Siriye,ಸಿಂಗಾರ ಸಿರಿಯೇ,Vijay Prakash & Ananya Bhat,Kantara,Kannada,Recent Film,2022,272,Hombale Films
+KAN-007,Dwapara,ದ್ವಾಪರ,Jaskaran Singh,Krishnam Pranaya Sakhi,Kannada,Recent Film,2024,233,Anand Audio
+KAN-008,Sapta Sagaradaache Ello,ಸಪ್ತ ಸಾಗರದಾಚೆ ಎಲ್ಲೋ,Kapil Kapilan,Sapta Sagaradaache Ello - Side A,Kannada,Recent Film,2023,234,Paramvah Music
+KAN-009,Bombe Helutaite,ಬೊಂಬೆ ಹೇಳುತೈತೆ,Vijay Prakash,Raajakumara,Kannada,Popular Film,2017,287,PRK Audio
+KAN-010,Mungaru Maleye,ಮುಂಗಾರು ಮಳೆಯೇ,Sonu Nigam,Mungaru Male,Kannada,Older Classic,2006,294,Anand Audio
+KAN-011,Anisuthide,ಅನಿಸುತಿದೆ,Sonu Nigam,Mungaru Male,Kannada,Older Classic,2006,281,Anand Audio
+KAN-012,Jotheyali,ಜೊತೆಯಲಿ,S.P. Balasubrahmanyam & S. Janaki,Geetha,Kannada,Older Classic,1981,284,Saregama
+KAN-013,Huttidare Kannada Nadalli Huttabeku,ಹುಟ್ಟಿದರೆ ಕನ್ನಡ ನಾಡಲ್ಲಿ ಹುಟ್ಟಬೇಕು,Dr. Rajkumar,Aakasmika,Kannada,Older Classic,1993,262,Lahari Music
+KAN-014,Ninnindale,ನಿನ್ನಿಂದಲೇ,Sonu Nigam,Milana,Kannada,Older Classic,2007,298,Anand Audio
+KAN-015,Kagadada Doniyalli,ಕಾಗದದ ದೋಣಿಯಲ್ಲಿ,Vasuki Vaibhav,Sarkari Hi. Pra. Shaale Kasaragodu,Kannada,Popular Film,2018,225,Lahari Music
+KAN-016,Ra Ra Rakkamma,ರಾ ರಾ ರಕ್ಕಮ್ಮ,Nakash Aziz & Sunidhi Chauhan,Vikrant Rona,Kannada,Recent Film,2022,216,Lahari Music
+KAN-017,3 Peg,3 ಪೆಗ್,Chandan Shetty,3 Peg (Single),Kannada,Independent / Indie,2017,223,Chandan Shetty
+KAN-018,Namma Ooru Bengaluru,ನಮ್ಮ ಊರು ಬೆಂಗಳೂರು,Raghu Dixit,The Raghu Dixit Project,Kannada,Independent / Indie,2008,242,Vishal & Shekhar / Indie
+KAN-019,Gudugudiya Sedi Nodo,ಗುಡುಗುಡಿಯ ಸೇದಿ ನೋಡೋ,Raghu Dixit,Antaragni,Kannada,Independent / Indie,2010,256,Raghu Dixit
+KAN-020,Cotton Candy,ಕಾಟನ್ ಕ್ಯಾಂಡಿ,Chandan Shetty & Sushmitha Gopinath,Cotton Candy (Single),Kannada,Independent / Indie,2023,195,Anand Audio
+ENG-001,Blinding Lights,Blinding Lights,The Weeknd,After Hours,English,Popular Pop,2019,200,Republic Records
+ENG-002,Shape of You,Shape of You,Ed Sheeran,Divide,English,Popular Pop,2017,233,Asylum / Atlantic
+ENG-003,Bohemian Rhapsody,Bohemian Rhapsody,Queen,A Night at the Opera,English,Older Classic,1975,354,EMI / Parlophone
+ENG-004,Hotel California,Hotel California,Eagles,Hotel California,English,Older Classic,1976,391,Asylum Records
+ENG-005,As It Was,As It Was,Harry Styles,Harry's House,English,Recent Pop,2022,167,Columbia Records
+ENG-006,Flowers,Flowers,Miley Cyrus,Endless Summer Vacation,English,Recent Pop,2023,200,Columbia Records
+ENG-007,Espresso,Espresso,Sabrina Carpenter,Short n' Sweet,English,Recent Pop,2024,175,Island Records
+ENG-008,Birds of a Feather,Birds of a Feather,Billie Eilish,Hit Me Hard and Soft,English,Recent Pop,2024,210,Interscope Records
+ENG-009,Smells Like Teen Spirit,Smells Like Teen Spirit,Nirvana,Nevermind,English,Older Classic,1991,301,DGC Records
+ENG-010,Rolling in the Deep,Rolling in the Deep,Adele,21,English,Popular Pop,2010,228,XL Recordings
+ENG-011,Midnight City,Midnight City,M83,Hurry Up We're Dreaming,English,Independent / Indie,2011,243,Naive / Mute
+ENG-012,Do I Wanna Know?,Do I Wanna Know?,Arctic Monkeys,AM,English,Independent / Indie,2013,272,Domino Recording Co
+ENG-013,Riptide,Riptide,Vance Joy,Dream Your Life Away,English,Independent / Indie,2013,204,Liberation / Atlantic
+ENG-014,Take Me to Church,Take Me to Church,Hozier,Hozier,English,Independent / Indie,2013,241,Rubyworks / Island
+ENG-015,Sweater Weather,Sweater Weather,The Neighbourhood,I Love You.,English,Independent / Indie,2012,240,Columbia Records
+ENG-016,Faded,Faded,Alan Walker,Different World,English,Electronic / Indie,2015,212,Mer Musikk / Sony
+ENG-017,Levels,Levels,Avicii,Levels (Single),English,Electronic / Pop,2011,199,Universal Music
+ENG-018,Billie Jean,Billie Jean,Michael Jackson,Thriller,English,Older Classic,1982,294,Epic Records
+ENG-019,Lose Yourself,Lose Yourself,Eminem,8 Mile,English,Older Classic,2002,326,Shady / Interscope
+ENG-020,Resonance,Resonance,HOME,Odyssey,English,Independent / Synthwave,2014,212,Midwest Collective

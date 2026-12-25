@@ -12,8 +12,17 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
+    <!-- One Android 12+ splash only. MainActivity hands directly to Compose. -->
+    <style name="Theme.echomusic.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo_animated</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_launcher_background</item>
+        <item name="windowSplashScreenAnimationDuration">900</item>
+        <item name="postSplashScreenTheme">@style/Theme.echomusic</item>
+    </style>
+
     <!-- Widget Theme with Material 3 colors fallback for API < 31 -->
-    <style name="Theme.Widget.echomusic" parent="@android:style/Theme.DeviceDefault.DayNight">
+    <style name="Theme.Widget.echomusic" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:colorBackground">#E6E1E5</item>
     </style>
 

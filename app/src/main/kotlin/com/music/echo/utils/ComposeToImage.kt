@@ -35,6 +35,23 @@ import kotlinx.coroutines.withContext
 
 object ComposeToImage {
 
+  suspend fun createSongShareCard(
+    context: Context,
+    coverArtUrl: String?,
+    songTitle: String,
+    artistName: String
+  ): Bitmap =
+    createLyricsImage(
+      context = context,
+      coverArtUrl = coverArtUrl,
+      songTitle = songTitle,
+      artistName = artistName,
+      lyrics = "▂ ▄ ▆ █ ▆ ▄ ▂   NOW PLAYING   ▂ ▄ ▆ █ ▆ ▄ ▂",
+      width = 1080,
+      height = 1080,
+      backgroundStyle = LyricsBackgroundStyle.GRADIENT
+    )
+
   suspend fun createLyricsImage(
     context: Context,
     coverArtUrl: String?,

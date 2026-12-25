@@ -110,6 +110,7 @@ fun NavGraphBuilder.navigationBuilder(
   composable("mood_and_genres") { MoodAndGenresScreen(navController, scrollBehavior) }
 
   composable("account") { AccountScreen(navController, scrollBehavior) }
+  composable("profile") { ProfileScreen(navController) }
 
   composable("new_release") { NewReleaseScreen(navController, scrollBehavior) }
 
@@ -535,8 +536,6 @@ fun NavGraphBuilder.navigationBuilder(
   }
 
   composable("update") { UpdateScreen(navController) }
-
-  composable("login") { LoginScreen(navController) }
 
   dialog("equalizer") { EqScreen(navController = navController) }
 

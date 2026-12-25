@@ -15,6 +15,8 @@ import kotlinx.coroutines.launch
 class SleepTimer(
   private val scope: CoroutineScope,
   var player: Player,
+  private val fadeDurationMs: Long = 3000L,
+  private val fadeSteps: Int = 30,
 ) : Player.Listener {
   private var sleepTimerJob: Job? = null
   var triggerTime by mutableLongStateOf(-1L)
@@ -49,21 +51,25 @@ class SleepTimer(
 
   private suspend fun fadeOutAndPause() {
     val initialVolume = player.volume
-    val fadeDuration = 3000L
-    val steps = 30
-    val stepDelay = fadeDuration / steps
-    for (i in steps downTo 1) {
-      player.volume = initialVolume * (i.toFloat() / steps)
-      delay(stepDelay)
+    val steps = fadeSteps.coerceAtLeast(1)
+    val stepDelay = fadeDurationMs.coerceAtLeast(steps.toLong()) / steps
+    try {
+      for (i in steps downTo 1) {
+        player.volume = initialVolume * (i.toFloat() / steps)
+        delay(stepDelay)
+      }
+      player.pause()
+    } finally {
+      // Cancellation can happen while a fade is running. Always restore the user's
+      // original volume, but do not pause if the coroutine was cancelled.
+      player.volume = initialVolume
     }
-    player.pause()
-    player.volume = initialVolume
   }
 
   fun notifySongTransition() {
     if (pauseWhenSongEnd) {
       pauseWhenSongEnd = false
-      scope.launch { fadeOutAndPause() }
+      sleepTimerJob = scope.launch { fadeOutAndPause() }
     }
   }
 
@@ -80,7 +86,7 @@ class SleepTimer(
   ) {
     if (pauseWhenSongEnd) {
       pauseWhenSongEnd = false
-      scope.launch { fadeOutAndPause() }
+      sleepTimerJob = scope.launch { fadeOutAndPause() }
     }
   }
 
@@ -89,7 +95,7 @@ class SleepTimer(
   ) {
     if (playbackState == Player.STATE_ENDED && pauseWhenSongEnd) {
       pauseWhenSongEnd = false
-      scope.launch { fadeOutAndPause() }
+      sleepTimerJob = scope.launch { fadeOutAndPause() }
     }
   }
 }

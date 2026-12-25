@@ -125,6 +125,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -278,6 +279,7 @@ fun BottomSheetPlayer(
   pureBlack: Boolean,
 ) {
   val context = LocalContext.current
+  val resources = LocalResources.current
   val database = LocalDatabase.current
   val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
   val menuState = LocalMenuState.current
@@ -609,7 +611,8 @@ fun BottomSheetPlayer(
     ) {
       val currentMetadata = mediaMetadata
       if (currentMetadata != null && currentMetadata.thumbnailUrl != null) {
-        val cachedColors = gradientColorsCache[currentMetadata.id]
+        val cacheKey = "${currentMetadata.id}_${playerBackground.name}"
+        val cachedColors = gradientColorsCache[cacheKey]
         if (cachedColors != null) {
           gradientColors = cachedColors
           return@LaunchedEffect
@@ -648,7 +651,7 @@ fun BottomSheetPlayer(
                     fallbackColor = fallbackColor
                   )
                 }
-              gradientColorsCache[currentMetadata.id] = extractedColors
+              gradientColorsCache[cacheKey] = extractedColors
               withContext(Dispatchers.Main) { gradientColors = extractedColors }
             }
           }
@@ -969,7 +972,7 @@ fun BottomSheetPlayer(
         mediaMetadata?.thumbnailUrl
           ?: playerConnection.player.currentMediaItem?.mediaMetadata?.artworkUri?.toString()
       Box(modifier = Modifier.fillMaxSize().background(bottomSheetBackgroundColor)) {
-        when (playerBackground) {
+        if (showCanvas) when (playerBackground) {
           PlayerBackgroundStyle.BLUR -> {
             AnimatedContent(
               targetState = backgroundThumbnailUrl,
@@ -1027,19 +1030,24 @@ fun BottomSheetPlayer(
               label = "GlowAnimatedContent"
             ) { colors ->
               if (colors.isNotEmpty()) {
-                val infiniteTransition = rememberInfiniteTransition(label = "GlowAnimation")
-
-                val progress by
-                  infiniteTransition.animateFloat(
-                    initialValue = 0f,
-                    targetValue = 1f,
-                    animationSpec =
-                      infiniteRepeatable(
-                        animation = tween(20000, easing = LinearEasing),
-                        repeatMode = RepeatMode.Restart
-                      ),
-                    label = "glowProgress"
-                  )
+                val progress =
+                  if (isPlaying) {
+                    val infiniteTransition = rememberInfiniteTransition(label = "GlowAnimation")
+                    val anim by
+                      infiniteTransition.animateFloat(
+                        initialValue = 0f,
+                        targetValue = 1f,
+                        animationSpec =
+                          infiniteRepeatable(
+                            animation = tween(20000, easing = LinearEasing),
+                            repeatMode = RepeatMode.Restart
+                          ),
+                        label = "glowProgress"
+                      )
+                    anim
+                  } else {
+                    0.15f
+                  }
 
                 fun rotatedColorAt(index: Int): Color {
                   val size = colors.size
@@ -1269,43 +1277,24 @@ fun BottomSheetPlayer(
             }
           }
           PlayerBackgroundStyle.LIVE_MESH, PlayerBackgroundStyle.LIQUID_GLASS -> {
-            val infiniteTransition = rememberInfiniteTransition(label = "liveMeshRotation")
-
-            val anchorRotation by
-              infiniteTransition.animateFloat(
-                initialValue = 0f,
-                targetValue = -360f,
-                animationSpec =
-                  infiniteRepeatable(
-                    animation = tween(80000, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart
-                  ),
-                label = "anchorRotation"
-              )
-
-            val fastRotation by
-              infiniteTransition.animateFloat(
-                initialValue = 0f,
-                targetValue = 360f,
-                animationSpec =
-                  infiniteRepeatable(
-                    animation = tween(40000, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart
-                  ),
-                label = "fastRotation"
-              )
-
-            val slowRotation by
-              infiniteTransition.animateFloat(
-                initialValue = 0f,
-                targetValue = 360f,
-                animationSpec =
-                  infiniteRepeatable(
-                    animation = tween(60000, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart
-                  ),
-                label = "slowRotation"
-              )
+            val anchorRotation =
+              if (isPlaying) {
+                val infiniteTransition = rememberInfiniteTransition(label = "liveMeshRotation")
+                val rot by
+                  infiniteTransition.animateFloat(
+                    initialValue = 0f,
+                    targetValue = -360f,
+                    animationSpec =
+                      infiniteRepeatable(
+                        animation = tween(80000, easing = LinearEasing),
+                        repeatMode = RepeatMode.Restart
+                      ),
+                    label = "anchorRotation"
+                  )
+                rot
+              } else {
+                0f
+              }
 
             AnimatedContent(
               targetState = backgroundThumbnailUrl,
@@ -1316,18 +1305,18 @@ fun BottomSheetPlayer(
                 Box(
                   modifier =
                     Modifier.fillMaxSize()
-                      .graphicsLayer { alpha = backgroundAlphaProvider() }
                       .graphicsLayer {
-                        scaleX = 1.7f
-                        scaleY = 1.7f
+                        alpha = backgroundAlphaProvider()
+                        scaleX = 1.6f
+                        scaleY = 1.6f
                       }
                 ) {
                   val matrix = remember {
                     val m = ColorMatrix()
-                    m.setToSaturation(1.8f)
+                    m.setToSaturation(1.6f)
                     m
                   }
-                  val colorFilter = ColorFilter.colorMatrix(matrix)
+                  val colorFilter = remember(matrix) { ColorFilter.colorMatrix(matrix) }
 
                   AsyncImage(
                     model =
@@ -1340,54 +1329,18 @@ fun BottomSheetPlayer(
                     contentScale = ContentScale.Crop,
                     colorFilter = colorFilter,
                     modifier =
-                      Modifier.fillMaxSize().blur(25.dp).graphicsLayer {
+                      Modifier.fillMaxSize().blur(28.dp).graphicsLayer {
                         rotationZ = anchorRotation
                       }
                   )
 
-                  AsyncImage(
-                    model =
-                      ImageRequest.Builder(context)
-                        .data(thumbnailUrl)
-                        .size(128, 128)
-                        .allowHardware(false)
-                        .build(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    colorFilter = colorFilter,
-                    alignment = Alignment.TopStart,
-                    modifier =
-                      Modifier.fillMaxSize().blur(25.dp).graphicsLayer {
-                        rotationZ = fastRotation
-                        alpha = 0.6f
-                      }
-                  )
-
-                  AsyncImage(
-                    model =
-                      ImageRequest.Builder(context)
-                        .data(thumbnailUrl)
-                        .size(128, 128)
-                        .allowHardware(false)
-                        .build(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    colorFilter = colorFilter,
-                    alignment = Alignment.BottomEnd,
-                    modifier =
-                      Modifier.fillMaxSize().blur(25.dp).graphicsLayer {
-                        rotationZ = slowRotation
-                        alpha = 0.5f
-                      }
-                  )
-
-                  Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.2f)))
+                  Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)))
                   Box(
                     modifier =
                       Modifier.fillMaxSize()
                         .background(
                           Brush.verticalGradient(
-                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.25f))
+                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.3f))
                           )
                         )
                   )
@@ -1529,11 +1482,11 @@ fun BottomSheetPlayer(
                     },
                     onLongClick = {
                       val clip =
-                        ClipData.newPlainText(context.getString(R.string.copied_title), title)
+                        ClipData.newPlainText(resources.getString(R.string.copied_title), title)
                       clipboardManager.setPrimaryClip(clip)
                       Toast.makeText(
                           context,
-                          context.getString(R.string.copied_title),
+                          resources.getString(R.string.copied_title),
                           Toast.LENGTH_SHORT
                         )
                         .show()
@@ -1634,13 +1587,13 @@ fun BottomSheetPlayer(
                         onLongClick = {
                           val clip =
                             ClipData.newPlainText(
-                              context.getString(R.string.copied_artist),
+                              resources.getString(R.string.copied_artist),
                               annotatedString
                             )
                           clipboardManager.setPrimaryClip(clip)
                           Toast.makeText(
                               context,
-                              context.getString(R.string.copied_artist),
+                              resources.getString(R.string.copied_artist),
                               Toast.LENGTH_SHORT
                             )
                             .show()
@@ -2951,6 +2904,7 @@ fun InlineLyricsView(
   val currentLyrics by playerConnection.currentLyrics.collectAsState(initial = null)
   val lyrics = remember(currentLyrics) { currentLyrics?.lyrics?.trim() }
   val context = LocalContext.current
+  val resources = LocalResources.current
   val database = LocalDatabase.current
   val coroutineScope = rememberCoroutineScope()
 
@@ -3095,6 +3049,7 @@ private fun BackgroundVideoView(
   modifier: Modifier = Modifier
 ) {
   val context = LocalContext.current
+  val resources = LocalResources.current
   var isVideoReady by remember(videoUrl) { mutableStateOf(false) }
 
   val trackSelector = remember {

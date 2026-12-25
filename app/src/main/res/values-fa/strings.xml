@@ -201,7 +201,7 @@
     <string name="sleep_timer">تایمر خواب</string>
     <string name="end_of_song">پایان آهنگ</string>
     <plurals name="minute">
-        <item quantity="one">1 دقیقه</item>
+        <item quantity="one">%d دقیقه</item>
         <item quantity="other">%d دقیقه</item>
     </plurals>
     <string name="error_no_stream">جریانی در دسترس نیست</string>

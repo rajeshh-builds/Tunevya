@@ -29,12 +29,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -84,7 +86,7 @@ import echo.music.iad1tya.utils.rememberPreference
 import echo.music.iad1tya.viewmodels.LibraryMixViewModel
 import java.text.Collator
 import java.time.LocalDateTime
-import java.util.Locale
+
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -174,8 +176,11 @@ fun LibraryMixScreen(
   val artist = viewModel.artists.collectAsState()
   val playlist = viewModel.playlists.collectAsState()
 
-  val collator = Collator.getInstance(Locale.getDefault())
-  collator.strength = Collator.PRIMARY
+  val currentLocale = LocalConfiguration.current.locales[0]
+  val collator =
+    remember(currentLocale) {
+      Collator.getInstance(currentLocale).apply { strength = Collator.PRIMARY }
+    }
 
   fun <T> List<T>.sortItems(): List<T> {
     return when (sortType) {

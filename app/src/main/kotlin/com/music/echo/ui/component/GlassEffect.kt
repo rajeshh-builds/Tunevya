@@ -6,6 +6,9 @@
 package echo.music.iad1tya.ui.component
 
 import android.os.Build
+import androidx.annotation.ChecksSdkIntAtLeast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -85,7 +88,7 @@ internal const val LENS_MAX_DP = 48f
 internal const val PLAYER_BLUR_MULTIPLIER = 4f
 
 /** Lowest resolution fraction glass surfaces are rendered at (heavy blur hides it). */
-internal const val MIN_GLASS_RESOLUTION_SCALE = 0.33f
+internal const val MIN_GLASS_RESOLUTION_SCALE = 0.25f
 
 /** Blur radius (dp) at or above which the minimum resolution scale is safe to use. */
 internal const val FULL_QUALITY_BLUR_DP = 8f
@@ -106,7 +109,9 @@ fun glassResolutionScale(blurRadiusDp: Float): Float {
  * The backdrop blur pipeline requires [android.graphics.RenderEffect] on a
  * [android.graphics.RenderNode], which is available from Android 12 (API 31).
  */
-fun isGlassSupported(sdkInt: Int = Build.VERSION.SDK_INT): Boolean = sdkInt >= Build.VERSION_CODES.S
+@ChecksSdkIntAtLeast(api = Build.VERSION_CODES.TIRAMISU)
+fun isGlassSupported(sdkInt: Int = Build.VERSION.SDK_INT): Boolean =
+    sdkInt >= Build.VERSION_CODES.TIRAMISU
 
 /**
  * Maps the user-facing vibrancy preference (0..2, default 1) to a saturation multiplier.
@@ -148,7 +153,18 @@ fun Modifier.liquidGlass(
     applyEdgeEffects: Boolean = true,
     blurRadiusDp: Float = config.blurRadius,
 ): Modifier {
-    if (!isGlassSupported()) return this
+    if (!isGlassSupported()) {
+        val fallbackColor = if (config.surfaceTintColor.isSpecified) {
+            config.surfaceTintColor
+        } else if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
+            Color(0xFFFAFAFA)
+        } else {
+            Color(0xFF131D21)
+        }
+        return this
+            .background(color = fallbackColor.copy(alpha = 0.94f), shape = shape)
+            .border(width = 1.dp, color = Color.White.copy(alpha = 0.08f), shape = shape)
+    }
     val backdrop = LocalAppBackdrop.current
     val density = LocalDensity.current
     val resolutionScale = glassResolutionScale(blurRadiusDp)

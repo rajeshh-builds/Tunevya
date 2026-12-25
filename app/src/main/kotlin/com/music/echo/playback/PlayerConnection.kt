@@ -216,6 +216,13 @@ class PlayerConnection(
     if (!playerReadinessFlow.value) {
       Timber.tag(TAG).w("playQueue called before player ready; delegating to service")
     }
+    // Optimistic frame-0 UI feedback so MiniPlayer updates immediately on tap
+    queue.preloadItem?.let { preload ->
+      mediaMetadata.value = preload
+      playbackState.value = Player.STATE_BUFFERING
+      playWhenReady.value = true
+      echo.music.iad1tya.notifications.HabitNotificationManager.setLastTrackTitle(service, preload.title)
+    }
     try {
       service.playQueue(queue)
     } catch (e: Exception) {

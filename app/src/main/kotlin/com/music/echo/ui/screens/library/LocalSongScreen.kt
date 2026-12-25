@@ -80,6 +80,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -131,6 +132,7 @@ fun LocalSongScreen(
   viewModel: LocalSongsViewModel = hiltViewModel(),
 ) {
   val context = LocalContext.current
+  val resources = LocalResources.current
   val haptic = LocalHapticFeedback.current
   val menuState = LocalMenuState.current
   val playerConnection = LocalPlayerConnection.current ?: return
@@ -520,9 +522,9 @@ fun LocalSongScreen(
                         ListQueue(
                           title =
                             if (query.isBlank()) {
-                              context.getString(R.string.local_history)
+                              resources.getString(R.string.local_history)
                             } else {
-                              context.getString(R.string.queue_searched_songs)
+                              resources.getString(R.string.queue_searched_songs)
                             },
                           items = queueItems,
                           startIndex = index,

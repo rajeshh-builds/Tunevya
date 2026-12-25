@@ -1,5 +1,7 @@
 package echo.music.iad1tya.recognition
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -208,6 +210,12 @@ class RecognitionForegroundService : Service() {
     actionIntent: PendingIntent?,
     actionTitle: String?,
   ) {
+    if (
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+      checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+    ) {
+      return
+    }
     NotificationManagerCompat.from(this)
       .notify(
         NOTIFICATION_ID,

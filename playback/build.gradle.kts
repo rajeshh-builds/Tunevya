@@ -31,4 +31,6 @@ dependencies {
 
   implementation(libs.hilt)
   ksp(libs.hilt.compiler)
+  testImplementation(libs.junit)
+  testImplementation("org.robolectric:robolectric:4.14.1")
 }

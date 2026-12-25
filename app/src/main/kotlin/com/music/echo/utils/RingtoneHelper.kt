@@ -76,7 +76,32 @@ object RingtoneHelper {
           return@withContext
         }
 
-        onProgress(0.15f, "Fetching audio stream...")
+        onProgress(0.15f, "Preparing selected 30-second clip...")
+
+        if (
+          trimRemoteUrlToMp3(
+            streamUrl = streamUrl,
+            outputFile = tempTrimmedMp3,
+            startMs = startMs,
+            endMs = endMs,
+            title = title,
+            artist = artist
+          )
+        ) {
+          onProgress(0.85f, "Saving to phone ringtones...")
+          val remoteRingtoneUri = saveToRingtonesFolder(context, tempTrimmedMp3, title, artist)
+          withContext(Dispatchers.Main) {
+            if (remoteRingtoneUri != null) {
+              onProgress(1.0f, "Ringtone ready!")
+              onComplete(true, "Ringtone created successfully!", remoteRingtoneUri)
+            } else {
+              onComplete(false, "Failed to save ringtone to device", null)
+            }
+          }
+          return@withContext
+        }
+
+        onProgress(0.20f, "Streaming audio fallback...")
 
         val request = Request.Builder()
           .url(streamUrl)
@@ -152,6 +177,35 @@ object RingtoneHelper {
         } catch (_: Exception) {}
       }
     }
+
+  private fun trimRemoteUrlToMp3(
+    streamUrl: String,
+    outputFile: File,
+    startMs: Long,
+    endMs: Long,
+    title: String,
+    artist: String
+  ): Boolean {
+    val uri = runCatching { Uri.parse(streamUrl) }.getOrNull() ?: return false
+    val host = uri.host?.lowercase().orEmpty()
+    if (uri.scheme != "https" || !host.endsWith(".googlevideo.com")) return false
+
+    return runCatching {
+      val startSec = startMs.coerceAtLeast(0L) / 1000.0
+      val durationSec = ((endMs - startMs).coerceIn(1_000L, 30_000L)) / 1000.0
+      val escapedUrl = streamUrl.replace("'", "'\\''")
+      val escapedOut = outputFile.absolutePath.replace("'", "'\\''")
+      val safeTitle = title.replace("'", "'\\''")
+      val safeArtist = artist.replace("'", "'\\''")
+      val command =
+        "-y -reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 3 " +
+          "-ss $startSec -t $durationSec -i '$escapedUrl' -vn " +
+          "-c:a libmp3lame -b:a 192k -metadata title='$safeTitle' " +
+          "-metadata artist='$safeArtist' '$escapedOut'"
+      val returnCode = FFmpegKit.execute(command).returnCode
+      returnCode != null && ReturnCode.isSuccess(returnCode) && outputFile.length() > 0L
+    }.getOrDefault(false)
+  }
 
   private fun trimAndEncodeToMp3(
     inputFile: File,

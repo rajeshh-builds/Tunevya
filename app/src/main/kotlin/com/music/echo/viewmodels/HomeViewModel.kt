@@ -33,6 +33,8 @@ import echo.music.iad1tya.db.entities.SpeedDialItem
 import echo.music.iad1tya.extensions.filterVideoSongs
 import echo.music.iad1tya.extensions.toEnum
 import echo.music.iad1tya.models.SimilarRecommendation
+import echo.music.iad1tya.recommendation.RecommendationCandidate
+import echo.music.iad1tya.recommendation.RecommendationRanker
 import echo.music.iad1tya.utils.SyncUtils
 import echo.music.iad1tya.utils.dataStore
 import echo.music.iad1tya.utils.get
@@ -267,12 +269,34 @@ constructor(
 
   private var isProcessingAccountData = false
 
+  private fun rankSongs(
+    sources: List<Triple<List<Song>, Double, Double>>,
+    limit: Int,
+  ): List<Song> {
+    val candidates =
+      sources.flatMap { (songs, affinity, sourcePriority) ->
+        val denominator = (songs.size - 1).coerceAtLeast(1).toDouble()
+        songs.mapIndexed { index, song ->
+          RecommendationCandidate(
+            item = song,
+            id = song.id,
+            artistIds = song.artists.mapNotNull { it.id }.toSet(),
+            affinity = affinity,
+            sourcePriority = sourcePriority,
+            recency = 1.0 - (index / denominator),
+          )
+        }
+      }
+    return RecommendationRanker.rank(candidates, limit = limit, maxPerArtist = 2)
+  }
+
   private suspend fun getDailyDiscover() {
     val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
     val likedSongs = database.likedSongsByCreateDateAsc().first()
     if (likedSongs.isEmpty()) return
 
-    val seeds = likedSongs.shuffled().distinctBy { it.id }.take(5)
+    val likedSongIds = likedSongs.mapTo(mutableSetOf()) { it.id }
+    val seeds = likedSongs.asReversed().distinctBy { it.id }.take(5)
 
     val items = java.util.Collections.synchronizedList(mutableListOf<DailyDiscoverItem>())
 
@@ -284,16 +308,31 @@ constructor(
               YouTube.next(WatchEndpoint(videoId = seed.id)).getOrNull()?.relatedEndpoint
             if (endpoint != null) {
               YouTube.related(endpoint).onSuccess { page ->
-                val recommendations =
+                val recommendationCandidates =
                   page.songs
                     .filter { item ->
                       if (hideVideoSongs && item.isVideoSong) return@filter false
                       if (item.explicit) return@filter false
-                      true
+                      item.id !in likedSongIds
                     }
-                    .shuffled()
+                    .filter { item -> item.id != seed.id }
+                    .mapIndexed { index, item ->
+                      RecommendationCandidate(
+                        item = item,
+                        id = item.id,
+                        artistIds = item.artists.mapNotNull { it.id }.toSet(),
+                        affinity = 1.0,
+                        sourcePriority = 1.0,
+                        recency = 1.0 - (index / page.songs.size.coerceAtLeast(1).toDouble()),
+                      )
+                    }
 
-                val recommendation = recommendations.firstOrNull { rec -> rec.id != seed.id }
+                val recommendation =
+                  RecommendationRanker.rank(
+                    recommendationCandidates,
+                    limit = 1,
+                    maxPerArtist = 1,
+                  ).firstOrNull()
 
                 if (recommendation != null) {
                   items.add(
@@ -311,7 +350,9 @@ constructor(
         .forEach { it.join() }
     }
 
-    dailyDiscover.value = items.toList().distinctBy { it.recommendation.id }.shuffled()
+    val seedOrder = seeds.mapIndexed { index, song -> song.id to index }.toMap()
+    dailyDiscover.value =
+      items.toList().distinctBy { it.recommendation.id }.sortedBy { seedOrder[it.seed.id] }
   }
 
   private suspend fun getQuickPicks() {
@@ -341,27 +382,72 @@ constructor(
           }
         }
 
-        val combined =
-          (relatedSongs + forgotten + ytSimilarSongs).distinctBy { it.id }.shuffled().take(20)
-
-        quickPicks.value = combined
-          .ifEmpty { relatedSongs.shuffled().take(20) }
-          .ifEmpty { database.songs(echo.music.iad1tya.constants.SongSortType.CREATE_DATE, true).first().shuffled().take(20) }
+        quickPicks.value =
+          rankSongs(
+              sources =
+                listOf(
+                  Triple(ytSimilarSongs, 1.0, 1.0),
+                  Triple(relatedSongs, 0.88, 0.9),
+                  Triple(forgotten, 0.72, 0.65),
+                ),
+              limit = 20,
+            )
+            .ifEmpty {
+              rankSongs(
+                sources =
+                  listOf(
+                    Triple(
+                      database
+                        .songs(echo.music.iad1tya.constants.SongSortType.CREATE_DATE, true)
+                        .first(),
+                      0.55,
+                      0.45,
+                    )
+                  ),
+                limit = 20,
+              )
+            }
       }
       QuickPicks.LAST_LISTEN -> {
         val song = database.events().first().firstOrNull()?.song
         if (song != null && database.hasRelatedSongs(song.id)) {
           quickPicks.value =
-            database
-              .getRelatedSongs(song.id)
-              .first()
-              .filterVideoSongs(hideVideoSongs)
-              .shuffled()
-              .take(20)
+            rankSongs(
+              sources =
+                listOf(
+                  Triple(
+                    database
+                      .getRelatedSongs(song.id)
+                      .first()
+                      .filterVideoSongs(hideVideoSongs),
+                    0.95,
+                    1.0,
+                  )
+                ),
+              limit = 20,
+            )
         } else {
           val fallbackSongs = database.quickPicks().first().filterVideoSongs(hideVideoSongs)
-          quickPicks.value = fallbackSongs.shuffled().take(20)
-            .ifEmpty { database.songs(echo.music.iad1tya.constants.SongSortType.CREATE_DATE, true).first().shuffled().take(20) }
+          quickPicks.value =
+            rankSongs(
+                sources = listOf(Triple(fallbackSongs, 0.8, 0.8)),
+                limit = 20,
+              )
+              .ifEmpty {
+                rankSongs(
+                  sources =
+                    listOf(
+                      Triple(
+                        database
+                          .songs(echo.music.iad1tya.constants.SongSortType.CREATE_DATE, true)
+                          .first(),
+                        0.55,
+                        0.45,
+                      )
+                    ),
+                  limit = 20,
+                )
+              }
         }
       }
     }
@@ -639,12 +725,14 @@ constructor(
 
   private suspend fun load() {
     isLoading.value = true
-
-    loadLocalDataPhase()
-
-    loadNetworkDataPhase()
-
-    isLoading.value = false
+    try {
+      loadLocalDataPhase()
+      loadNetworkDataPhase()
+    } catch (error: Exception) {
+      reportException(error)
+    } finally {
+      isLoading.value = false
+    }
   }
 
   private val _isLoadingMore = MutableStateFlow(false)
@@ -657,35 +745,43 @@ constructor(
 
     viewModelScope.launch(Dispatchers.IO) {
       _isLoadingMore.value = true
-      var currentContinuation = continuation
-      var hasNewItems = false
+      try {
+        var currentContinuation = continuation
+        var hasNewItems = false
+        var pagesAttempted = 0
 
-      while (currentContinuation != null && !hasNewItems) {
-        val nextSections = YouTube.home(currentContinuation).getOrNull() ?: break
-        currentContinuation = nextSections.continuation
-
-        val newSections =
-          nextSections.sections.mapNotNull { section ->
-            val filteredItems =
-              section.items
-                .filterExplicit(hideExplicit)
-                .filterVideoSongs(hideVideoSongs)
-                .filterYoutubeShorts(hideYoutubeShorts)
-            if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
+        while (currentContinuation != null && !hasNewItems && pagesAttempted < 3) {
+          pagesAttempted++
+          val pageResult = YouTube.home(currentContinuation)
+          if (pageResult.isFailure) {
+            pageResult.exceptionOrNull()?.let { reportException(it) }
+            break
           }
+          val nextSections = pageResult.getOrThrow()
+          currentContinuation = nextSections.continuation
 
-        if (newSections.isNotEmpty()) {
-          hasNewItems = true
+          val newSections =
+            nextSections.sections.mapNotNull { section ->
+              val filteredItems =
+                section.items
+                  .filterExplicit(hideExplicit)
+                  .filterVideoSongs(hideVideoSongs)
+                  .filterYoutubeShorts(hideYoutubeShorts)
+              if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
+            }
+
+          hasNewItems = newSections.isNotEmpty()
+          homePage.value =
+            nextSections.copy(
+              chips = homePage.value?.chips,
+              continuation = currentContinuation,
+              sections =
+                (homePage.value?.sections.orEmpty() + newSections).distinctBy { it.title }
+            )
         }
-
-        homePage.value =
-          nextSections.copy(
-            chips = homePage.value?.chips,
-            continuation = currentContinuation,
-            sections = homePage.value?.sections.orEmpty() + newSections
-          )
+      } finally {
+        _isLoadingMore.value = false
       }
-      _isLoadingMore.value = false
     }
   }
 

@@ -66,7 +66,7 @@ fun RingtoneTrimmerDialog(
   val safeDurationSec = if (duration > 0) duration.toFloat() / 1000f else 180f
   val maxStartSec = (safeDurationSec - ringtoneWindowSec).coerceAtLeast(0f)
 
-  // Smart highlights for best drops/chorus (35% and 65% of song)
+  // Heuristic suggestions (not falsely labelled as detected chorus/drop).
   val hook1Start = (safeDurationSec * 0.35f).coerceIn(0f, maxStartSec)
   val hook2Start = (safeDurationSec * 0.65f).coerceIn(0f, maxStartSec)
 
@@ -168,7 +168,7 @@ fun RingtoneTrimmerDialog(
               .clip(CircleShape)
               .background(
                 Brush.linearGradient(
-                  listOf(Color(0xFF10E77E), Color(0xFF1DB954))
+                  listOf(Color(0xFF8EF5D4), Color(0xFF49E5B4))
                 )
               ),
             contentAlignment = Alignment.Center
@@ -191,7 +191,7 @@ fun RingtoneTrimmerDialog(
             Text(
               text = "Instagram Reel-Style 30s Window",
               style = MaterialTheme.typography.labelSmall,
-              color = Color(0xFF10E77E)
+              color = Color(0xFF8EF5D4)
             )
           }
         }
@@ -249,14 +249,14 @@ fun RingtoneTrimmerDialog(
 
           Surface(
             shape = RoundedCornerShape(10.dp),
-            color = Color(0xFF10E77E).copy(alpha = 0.15f),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF10E77E).copy(alpha = 0.4f))
+            color = Color(0xFF8EF5D4).copy(alpha = 0.15f),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF8EF5D4).copy(alpha = 0.4f))
           ) {
             Text(
               text = "30s Bit",
               style = MaterialTheme.typography.labelSmall,
               fontWeight = FontWeight.Bold,
-              color = Color(0xFF10E77E),
+              color = Color(0xFF8EF5D4),
               modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
             )
           }
@@ -302,7 +302,7 @@ fun RingtoneTrimmerDialog(
               )
               Spacer(modifier = Modifier.width(6.dp))
               Text(
-                text = "Chorus (${makeTimeString((hook1Start * 1000).toLong())})",
+                text = "Suggested A (${makeTimeString((hook1Start * 1000).toLong())})",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = if (isHook1Active) Color.Black else Color.White
@@ -310,7 +310,7 @@ fun RingtoneTrimmerDialog(
             }
           }
 
-          // Climax / Drop Chip
+          // Second heuristic suggestion
           val isHook2Active = kotlin.math.abs(startSec - hook2Start) < 2f
           Surface(
             shape = RoundedCornerShape(14.dp),
@@ -341,7 +341,7 @@ fun RingtoneTrimmerDialog(
               )
               Spacer(modifier = Modifier.width(6.dp))
               Text(
-                text = "Drop (${makeTimeString((hook2Start * 1000).toLong())})",
+                text = "Suggested B (${makeTimeString((hook2Start * 1000).toLong())})",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = if (isHook2Active) Color.Black else Color.White
@@ -371,20 +371,20 @@ fun RingtoneTrimmerDialog(
             text = makeTimeString((startSec * 1000).toLong()),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF10E77E)
+            color = Color(0xFF8EF5D4)
           )
         }
 
         Surface(
           shape = RoundedCornerShape(20.dp),
-          color = Color(0xFF1DB954).copy(alpha = 0.15f),
-          border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF10E77E).copy(alpha = 0.3f))
+          color = Color(0xFF49E5B4).copy(alpha = 0.15f),
+          border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF8EF5D4).copy(alpha = 0.3f))
         ) {
           Text(
             text = "30s Playing Window",
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
-            color = Color(0xFF10E77E),
+            color = Color(0xFF8EF5D4),
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
           )
         }
@@ -400,7 +400,7 @@ fun RingtoneTrimmerDialog(
             text = makeTimeString((endSec * 1000).toLong()),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF10E77E)
+            color = Color(0xFF8EF5D4)
           )
         }
       }
@@ -445,7 +445,7 @@ fun RingtoneTrimmerDialog(
           val windowEndPx = windowEndFraction * totalW
           val windowWidthPx = (windowEndPx - windowStartPx).coerceAtLeast(10f)
 
-          // Background highlight for Chorus 1 zone (Yellow)
+          // Background highlight for suggestion A (Yellow)
           if (safeDurationSec >= 45f) {
             val h1StartPx = (hook1Start / safeDurationSec) * totalW
             val h1EndPx = ((hook1Start + ringtoneWindowSec) / safeDurationSec) * totalW
@@ -470,7 +470,7 @@ fun RingtoneTrimmerDialog(
           // Active 30s Window Gradient
           drawRoundRect(
             brush = Brush.verticalGradient(
-              listOf(Color(0xFF1DB954).copy(alpha = 0.28f), Color(0xFF10E77E).copy(alpha = 0.12f))
+              listOf(Color(0xFF49E5B4).copy(alpha = 0.28f), Color(0xFF8EF5D4).copy(alpha = 0.12f))
             ),
             topLeft = Offset(windowStartPx, 0f),
             size = Size(windowWidthPx, totalH),
@@ -479,7 +479,7 @@ fun RingtoneTrimmerDialog(
 
           // Glowing Emerald Frame Stroke
           drawRoundRect(
-            color = Color(0xFF10E77E),
+            color = Color(0xFF8EF5D4),
             topLeft = Offset(windowStartPx, 0f),
             size = Size(windowWidthPx, totalH),
             cornerRadius = CornerRadius(12f, 12f),
@@ -515,7 +515,7 @@ fun RingtoneTrimmerDialog(
             val progressAlongTrack = index.toFloat() / barCount
 
             val barColor = when {
-              isInsideSelection -> Color(0xFF10E77E)
+              isInsideSelection -> Color(0xFF8EF5D4)
               safeDurationSec >= 45f && progressAlongTrack in (hook1Start / safeDurationSec)..((hook1Start + ringtoneWindowSec) / safeDurationSec) -> Color(0xFFFFD54F)
               safeDurationSec >= 45f && progressAlongTrack in (hook2Start / safeDurationSec)..((hook2Start + ringtoneWindowSec) / safeDurationSec) -> Color(0xFFFF8A00)
               else -> Color(0xFF263C2E)
@@ -568,7 +568,7 @@ fun RingtoneTrimmerDialog(
         // Preview Play/Pause Button
         Surface(
           shape = CircleShape,
-          color = Color(0xFF1DB954),
+          color = Color(0xFF49E5B4),
           modifier = Modifier
             .size(54.dp)
             .clickable {
@@ -609,7 +609,7 @@ fun RingtoneTrimmerDialog(
             onConfirm(start, end)
           },
           colors = ButtonDefaults.buttonColors(
-            containerColor = Color(0xFF10E77E),
+            containerColor = Color(0xFF8EF5D4),
             contentColor = Color.Black
           ),
           shape = RoundedCornerShape(16.dp),

@@ -52,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -91,6 +92,7 @@ fun ListenTogetherSettings(
   highlightKey: String? = null
 ) {
   val context = LocalContext.current
+  val resources = LocalResources.current
   val coroutineScope = rememberCoroutineScope()
   val scrollState = rememberScrollState()
 
@@ -368,7 +370,7 @@ fun ListenTogetherSettings(
                   {
                     Toast.makeText(
                         context,
-                        context.getString(R.string.listen_together_cannot_edit_username_in_room),
+                        resources.getString(R.string.listen_together_cannot_edit_username_in_room),
                         Toast.LENGTH_SHORT
                       )
                       .show()
@@ -440,6 +442,7 @@ fun LogsDialog(logs: List<LogEntry>, onClear: () -> Unit, onDismiss: () -> Unit)
   }
 
   val context = LocalContext.current
+  val resources = LocalResources.current
 
   DefaultDialog(
     onDismiss = onDismiss,
@@ -592,6 +595,7 @@ private fun ServerChooserDialog(
 @Composable
 fun LogEntryItem(log: LogEntry) {
   val context = LocalContext.current
+  val resources = LocalResources.current
 
   Column(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {

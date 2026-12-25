@@ -287,7 +287,7 @@
     <string name="empty_playlist">لیست پخش خالی است</string>
     <string name="empty_playlist_desc">این لیست پخش حاوی هیچ آهنگی نیست</string>
     <plurals name="seconds">
-        <item quantity="one">۱ ثانیه</item>
+        <item quantity="one">%d ثانیه</item>
         <item quantity="other">%d ثانیه</item>
     </plurals>
 

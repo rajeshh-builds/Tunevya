@@ -283,14 +283,14 @@ fun AppIconRow(option: AppIconOption, isSelected: Boolean, onClick: () -> Unit) 
       }
 
     Box(
-      modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)),
+      modifier = Modifier.size(40.dp).clip(CircleShape),
       contentAlignment = Alignment.Center
     ) {
       if (bitmap != null) {
         Image(
           bitmap = bitmap,
           contentDescription = null,
-          modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp))
+          modifier = Modifier.fillMaxSize().clip(CircleShape)
         )
       }
     }

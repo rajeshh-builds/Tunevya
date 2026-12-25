@@ -91,6 +91,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -206,6 +207,7 @@ fun Lyrics(
   val density = LocalDensity.current
   val hapticFeedback = LocalHapticFeedback.current
   val context = LocalContext.current
+  val resources = LocalResources.current
   val configuration = LocalWindowInfo.current
   val listenTogetherManager = LocalListenTogetherManager.current
   val isGuest = listenTogetherManager?.isGuestPlaybackRestricted == true
@@ -487,7 +489,7 @@ fun Lyrics(
           database = database
         )
       } else if (effectiveApiKey.isBlank()) {
-        Toast.makeText(context, context.getString(R.string.ai_api_key_required), Toast.LENGTH_SHORT)
+        Toast.makeText(context, resources.getString(R.string.ai_api_key_required), Toast.LENGTH_SHORT)
           .show()
       }
     }
@@ -548,7 +550,7 @@ fun Lyrics(
     if (showMaxSelectionToast) {
       Toast.makeText(
           context,
-          context.getString(R.string.max_selection_limit, maxSelectionLimit),
+          resources.getString(R.string.max_selection_limit, maxSelectionLimit),
           Toast.LENGTH_SHORT
         )
         .show()
@@ -2119,7 +2121,7 @@ fun Lyrics(
                     )
                   }
                 context.startActivity(
-                  Intent.createChooser(shareIntent, context.getString(R.string.share_lyrics))
+                  Intent.createChooser(shareIntent, resources.getString(R.string.share_lyrics))
                 )
                 showShareDialog = false
               },
@@ -2384,7 +2386,7 @@ fun Lyrics(
                     listOf(
                       Color.White,
                       Color.Black,
-                      Color(0xFF1DB954),
+                      Color(0xFF49E5B4),
                       Color(0xFFEC5464),
                       Color(0xFF039BE5),
                       Color(0xFFFFB300)
@@ -2428,7 +2430,7 @@ fun Lyrics(
                     listOf(
                       Color.White.copy(alpha = 0.7f),
                       Color.Black.copy(alpha = 0.7f),
-                      Color(0xFF1DB954).copy(alpha = 0.7f),
+                      Color(0xFF49E5B4).copy(alpha = 0.7f),
                       Color(0xFFEC5464).copy(alpha = 0.7f),
                       Color(0xFF039BE5).copy(alpha = 0.7f)
                     ))
@@ -2494,12 +2496,12 @@ fun Lyrics(
                           addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
                       context.startActivity(
-                        Intent.createChooser(shareIntent, context.getString(R.string.share_lyrics))
+                        Intent.createChooser(shareIntent, resources.getString(R.string.share_lyrics))
                       )
                     } catch (e: Exception) {
                       Toast.makeText(
                           context,
-                          context.getString(R.string.failed_to_create_image, e.message),
+                          resources.getString(R.string.failed_to_create_image, e.message),
                           Toast.LENGTH_SHORT
                         )
                         .show()

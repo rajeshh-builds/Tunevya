@@ -101,6 +101,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -173,6 +174,7 @@ fun Queue(
   onToggleLyrics: () -> Unit = {},
 ) {
   val context = LocalContext.current
+  val resources = LocalResources.current
   val haptic = LocalHapticFeedback.current
   val clipboardManager = LocalClipboard.current
   val menuState = LocalMenuState.current
@@ -920,7 +922,7 @@ fun Queue(
             onCheckedChange = {
               Toast.makeText(
                   context,
-                  context.getString(R.string.starting_radio),
+                  resources.getString(R.string.starting_radio),
                   Toast.LENGTH_SHORT
                 )
                 .show()
@@ -1108,11 +1110,11 @@ fun Queue(
                       val snackbarResult =
                         snackbarHostState.showSnackbar(
                           message =
-                            context.getString(
+                            resources.getString(
                               R.string.removed_song_from_playlist,
                               currentItem.mediaItem.metadata?.title,
                             ),
-                          actionLabel = context.getString(R.string.undo),
+                          actionLabel = resources.getString(R.string.undo),
                           duration = SnackbarDuration.Short,
                         )
                       if (snackbarResult == SnackbarResult.ActionPerformed) {

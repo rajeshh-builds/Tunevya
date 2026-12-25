@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="server_error">Erreur serveur (%1$s)</string>
+    <string name="server_error">Erreur serveur (%1$d)</string>
     <string name="playing_status">Lecture</string>
     <string name="paused_status">En Pause</string>
     <string name="download_progress_channel">Téléchargement en cours</string>

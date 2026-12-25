@@ -9,4 +9,7 @@
     <exclude
         domain="database"
         path="exoplayer_internal.db" />
+    <exclude
+        domain="sharedpref"
+        path="supabase_session_prefs.xml" />
 </full-backup-content>

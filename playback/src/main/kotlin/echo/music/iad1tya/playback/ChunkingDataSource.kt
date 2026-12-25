@@ -24,9 +24,8 @@ class ChunkingDataSource(private val upstream: DataSource, private val chunkSize
     this.dataSpec = dataSpec
     this.bytesReadTotal = 0
     this.bytesToRead = dataSpec.length
-    this.isOpened = true
-
     openNextChunk()
+    this.isOpened = true
 
     return bytesToRead
   }
@@ -55,14 +54,14 @@ class ChunkingDataSource(private val upstream: DataSource, private val chunkSize
       return C.RESULT_END_OF_INPUT
     }
 
-    val bytes =
-      try {
-        upstream.read(buffer, offset, readLength)
-      } catch (e: Exception) {
-        -1
-      }
+    // Transport failures must propagate to Media3 so its retry/error policy can run.
+    // Only a real upstream EOF means that the current bounded chunk completed.
+    val bytes = upstream.read(buffer, offset, readLength)
 
     if (bytes == C.RESULT_END_OF_INPUT || bytes == -1) {
+      if (bytesToRead != C.LENGTH_UNSET.toLong() && bytesReadTotal >= bytesToRead) {
+        return C.RESULT_END_OF_INPUT
+      }
       upstream.close()
       try {
         openNextChunk()
@@ -72,21 +71,18 @@ class ChunkingDataSource(private val upstream: DataSource, private val chunkSize
         }
         throw e
       } catch (e: androidx.media3.datasource.DataSourceException) {
+        @Suppress("DEPRECATION")
         if (e.reason == androidx.media3.datasource.DataSourceException.POSITION_OUT_OF_RANGE) {
           return C.RESULT_END_OF_INPUT
         }
         throw e
       }
-      return try {
-        val newBytes = upstream.read(buffer, offset, readLength)
-        if (newBytes == C.RESULT_END_OF_INPUT || newBytes == -1) {
-          C.RESULT_END_OF_INPUT
-        } else {
-          bytesReadTotal += newBytes
-          newBytes
-        }
-      } catch (e: Exception) {
+      val newBytes = upstream.read(buffer, offset, readLength)
+      return if (newBytes == C.RESULT_END_OF_INPUT) {
         C.RESULT_END_OF_INPUT
+      } else {
+        bytesReadTotal += newBytes
+        newBytes
       }
     }
     bytesReadTotal += bytes

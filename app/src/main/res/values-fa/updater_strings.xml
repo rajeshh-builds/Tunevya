@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="server_error">خطای سرور (%1$s)</string>
+    <string name="server_error">خطای سرور (%1$d)</string>
     <string name="playing_status">در حال پخش</string>
     <string name="paused_status">متوقف شده</string>
     <string name="download_progress_channel">پیشرفت دانلود</string>

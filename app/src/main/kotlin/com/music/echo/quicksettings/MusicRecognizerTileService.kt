@@ -1,5 +1,6 @@
 package echo.music.iad1tya.quicksettings
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.drawable.Icon
@@ -19,6 +20,7 @@ class MusicRecognizerTileService : TileService() {
     }
   }
 
+  @SuppressLint("StartActivityAndCollapseDeprecated")
   override fun onClick() {
     super.onClick()
     val launchIntent =
@@ -36,7 +38,7 @@ class MusicRecognizerTileService : TileService() {
         )
       startActivityAndCollapse(pendingIntent)
     } else {
-      @Suppress("DEPRECATION") startActivityAndCollapse(launchIntent)
+      startActivityAndCollapse(launchIntent)
     }
   }
 }

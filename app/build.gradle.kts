@@ -34,11 +34,13 @@ android {
   ndkVersion = "27.0.12077973"
 
   defaultConfig {
-    applicationId = "echo.music.iad1tya"
+    applicationId = "echo.music.listen"
     minSdk = 26
     targetSdk = 35
-    versionCode = 169
-    versionName = "1.5.8"
+    versionCode = 170
+    versionName = "1.5.9-local"
+    val supportUpiId = project.findProperty("SUPPORT_UPI_ID")?.toString().orEmpty()
+    buildConfigField("String", "SUPPORT_UPI_ID", "\"${supportUpiId.replace("\"", "\\\"")}\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables.useSupportLibrary = true
@@ -136,9 +138,9 @@ android {
     create("release") {
       val keystoreFile = rootProject.file("release.keystore")
       storeFile = keystoreFile
-      storePassword = System.getenv("STORE_PASSWORD") ?: "irahmusic123"
-      keyAlias = System.getenv("KEY_ALIAS") ?: "irahmusic"
-      keyPassword = System.getenv("KEY_PASSWORD") ?: "irahmusic123"
+      storePassword = System.getenv("STORE_PASSWORD") ?: ""
+      keyAlias = System.getenv("KEY_ALIAS") ?: ""
+      keyPassword = System.getenv("KEY_PASSWORD") ?: ""
       enableV1Signing = true
       enableV2Signing = true
       enableV3Signing = true
@@ -165,10 +167,10 @@ android {
       buildConfigField("String", "ARCHITECTURE", "\"arm64-v8a\"")
     }
     debug {
-      isMinifyEnabled = true
-      isShrinkResources = true
-      isCrunchPngs = true
-      isDebuggable = false
+      isMinifyEnabled = false
+      isShrinkResources = false
+      isCrunchPngs = false
+      isDebuggable = true
       signingConfig = signingConfigs.getByName("debug")
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       buildConfigField("String", "ARCHITECTURE", "\"arm64-v8a\"")
@@ -253,8 +255,13 @@ dependencies {
   implementation(project(":core"))
   implementation(project(":playback"))
 
-  // Firebase - GMS flavor only (excluded from F-Droid / FOSS builds)
-  "gmsImplementation"(platform("com.google.firebase:firebase-bom:33.1.0"))
+  // Firebase - Auth & FCM (Firestore uses REST API v1 to avoid protolite-well-known-types conflicts with protobuf-javalite 4.x)
+  implementation(platform("com.google.firebase:firebase-bom:33.1.0"))
+  implementation("com.google.firebase:firebase-auth")
+  implementation("com.google.firebase:firebase-messaging")
+  implementation("com.google.android.gms:play-services-auth:21.2.0")
+
+  // Firebase Analytics & Crashlytics - GMS flavor only (excluded from F-Droid / FOSS builds)
   "gmsImplementation"("com.google.firebase:firebase-analytics")
   "gmsImplementation"("com.google.firebase:firebase-crashlytics")
 
@@ -321,6 +328,7 @@ dependencies {
 
   implementation(libs.hilt)
   ksp(libs.hilt.compiler)
+  testImplementation(libs.junit)
 
   implementation(project(":innertube"))
   implementation(project(":lyrics"))

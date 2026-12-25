@@ -200,7 +200,7 @@ constructor(
       val streamUrl = playbackData.streamUrl
 
       songUrlCache["${mediaId}_${downloadQuality.name}"] =
-        streamUrl to playbackData.streamExpiresInSeconds * 1000L
+        streamUrl to (System.currentTimeMillis() + playbackData.streamExpiresInSeconds * 1000L)
       dataSpec.withUri(streamUrl.toUri())
     }
 

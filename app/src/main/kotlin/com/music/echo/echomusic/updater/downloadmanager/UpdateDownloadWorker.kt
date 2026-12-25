@@ -9,6 +9,7 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import echo.music.iad1tya.R
+import echo.music.iad1tya.echomusic.updater.UpdatePackageVerifier
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -20,6 +21,11 @@ import kotlinx.coroutines.withContext
 
 class UpdateDownloadWorker(private val context: Context, workerParams: WorkerParameters) :
   CoroutineWorker(context, workerParams) {
+
+  private companion object {
+    const val MAX_UPDATE_BYTES = 250L * 1024L * 1024L
+    const val MAX_ZIP_ENTRIES = 32
+  }
 
   override suspend fun doWork(): Result =
     withContext(Dispatchers.IO) {
@@ -51,8 +57,12 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
 
         while (redirectCount < maxRedirects) {
           val url = URL(currentUrl)
+          if (!isTrustedUpdateUrl(url)) {
+            DownloadNotificationManager.showDownloadFailed(version, "Untrusted update download host")
+            return@withContext Result.failure()
+          }
           val conn = (url.openConnection() as HttpURLConnection).apply {
-            instanceFollowRedirects = true
+            instanceFollowRedirects = false
             requestMethod = "GET"
             connectTimeout = 20000
             readTimeout = 20000
@@ -64,7 +74,7 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
             val newLocation = conn.getHeaderField("Location")
             conn.disconnect()
             if (!newLocation.isNullOrEmpty()) {
-              currentUrl = newLocation
+              currentUrl = URL(url, newLocation).toString()
               redirectCount++
               continue
             }
@@ -86,6 +96,11 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
         }
 
         val fileLength = connection.contentLength
+        if (fileLength.toLong() > MAX_UPDATE_BYTES) {
+          connection.disconnect()
+          DownloadNotificationManager.showDownloadFailed(version, "Update exceeds the maximum allowed size")
+          return@withContext Result.failure()
+        }
         val inputStream = connection.inputStream
 
         val downloadDir =
@@ -118,6 +133,14 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
 
           outputStream.write(buffer, 0, bytesRead)
           totalBytesRead += bytesRead
+          if (totalBytesRead > MAX_UPDATE_BYTES) {
+            outputStream.close()
+            inputStream.close()
+            connection.disconnect()
+            downloadFile.delete()
+            DownloadNotificationManager.showDownloadFailed(version, "Update exceeds the maximum allowed size")
+            return@withContext Result.failure()
+          }
 
           if (fileLength > 0) {
             val progress = (totalBytesRead.toFloat() / fileLength.toFloat() * 100).toInt()
@@ -154,9 +177,23 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
             try {
               ZipInputStream(downloadFile.inputStream()).use { zis ->
                 var entry = zis.nextEntry
+                var entryCount = 0
                 while (entry != null) {
+                  entryCount++
+                  if (entryCount > MAX_ZIP_ENTRIES) {
+                    throw IOException("Update archive has too many entries")
+                  }
                   if (!entry.isDirectory && entry.name.endsWith(".apk")) {
-                    FileOutputStream(targetApkFile).use { fos -> zis.copyTo(fos) }
+                    FileOutputStream(targetApkFile).use { fos ->
+                      var copied = 0L
+                      while (true) {
+                        val count = zis.read(buffer)
+                        if (count == -1) break
+                        copied += count
+                        if (copied > MAX_UPDATE_BYTES) throw IOException("APK in archive is too large")
+                        fos.write(buffer, 0, count)
+                      }
+                    }
                     extracted = true
                     break
                   }
@@ -183,6 +220,13 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
           } else {
             downloadFile
           }
+
+        val verification = UpdatePackageVerifier.verify(context, finalFile)
+        if (!verification.isValid) {
+          finalFile.delete()
+          DownloadNotificationManager.showDownloadFailed(version, verification.reason)
+          return@withContext Result.failure(workDataOf("error" to verification.reason))
+        }
 
         if (version.startsWith("nightly-r")) {
           val runNumberString = version.removePrefix("nightly-r")
@@ -211,4 +255,13 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
         Result.failure()
       }
     }
+
+  private fun isTrustedUpdateUrl(url: URL): Boolean {
+    if (url.protocol != "https") return false
+    val host = url.host.lowercase()
+    return host == "github.com" ||
+      host == "api.github.com" ||
+      host == "nightly.link" ||
+      host.endsWith(".githubusercontent.com")
+  }
 }

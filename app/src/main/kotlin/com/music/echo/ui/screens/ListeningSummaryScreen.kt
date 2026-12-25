@@ -18,6 +18,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import echo.music.iad1tya.R
 import com.music.echo.ui.components.ExpressiveBarChart
@@ -35,9 +36,9 @@ fun ListeningSummaryScreen(
     navController: NavController,
     viewModel: ListeningSummaryViewModel = hiltViewModel()
 ) {
-    val weekTotalMs by viewModel.weekTotalMs.collectAsState()
-    val weekDailyData by viewModel.weekDailyData.collectAsState()
-    val weekOffset by viewModel.weekOffset.collectAsState()
+    val weekTotalMs by viewModel.weekTotalMs.collectAsStateWithLifecycle()
+    val weekDailyData by viewModel.weekDailyData.collectAsStateWithLifecycle()
+    val weekOffset by viewModel.weekOffset.collectAsStateWithLifecycle()
 
     var showDailyBreakdown by remember { mutableStateOf(true) }
 
@@ -150,7 +151,7 @@ fun ListeningSummaryScreen(
                                 listOf("Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday")
                                     .map { DayUsageData(it, 0L, 0L, 0L, 0L, 0L) }
                             },
-                            todayIndex = if (viewModel.weekOffset.value == 0) java.time.LocalDate.now().dayOfWeek.value - 1 else -1,
+                            todayIndex = if (weekOffset == 0) LocalDate.now().dayOfWeek.value - 1 else -1,
                             onDayClick = { timestamp: Long ->
                                 if (timestamp > 0L) {
                                     navController.navigate("detailed_listening_history/$timestamp")

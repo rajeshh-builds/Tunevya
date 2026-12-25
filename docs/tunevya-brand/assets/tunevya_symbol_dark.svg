@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512" fill="none">
+  <defs>
+    <linearGradient id="tvMintGrad" x1="16" y1="24" x2="112" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#123D35"/>
+      <stop offset="45%" stop-color="#49E5B4"/>
+      <stop offset="100%" stop-color="#8EF5D4"/>
+    </linearGradient>
+    <linearGradient id="tvTopWave" x1="12" y1="22" x2="90" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8EF5D4"/>
+      <stop offset="55%" stop-color="#49E5B4"/>
+      <stop offset="100%" stop-color="#123D35"/>
+    </linearGradient>
+  </defs>
+  <!-- Flowing T top wave ribbon curving into right V downstroke -->
+  <path d="M14 40C14 28.5 23.5 22 36 22H60C71.5 22 79 29 76.5 41L69.5 74C67.5 83.5 60 90 52 90C48.5 90 45.5 88.5 44 86C46.5 80 48.5 71 50.5 62L55.5 39C56.5 34.5 53.5 32 48.5 32H30C21.5 32 16 35.5 14 40Z" fill="url(#tvTopWave)"/>
+  <!-- Inner left V wave curl forming the T-stem & valley -->
+  <path d="M25 60C28.5 50 38.5 46 46 53.5C50 57.5 52 64.5 54 74C55.5 81 58.5 86.5 63.5 88.5C70 91 76.5 86.5 82 77L102 41C106 33.5 113 31 116 36C112 48 98 76 89 91C80 106 67 110 56 104.5C47 100 42 91 39 76C37.5 68.5 34 62 25 60Z" fill="url(#tvMintGrad)"/>
+</svg>

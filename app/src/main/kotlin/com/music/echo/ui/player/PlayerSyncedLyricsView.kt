@@ -126,7 +126,7 @@ fun PlayerSyncedLyricsView(
       ) { lineText ->
         Text(
           text = lineText,
-          color = Color.White,
+          color = echo.music.iad1tya.ui.theme.TunevyaEmeraldMint,
           fontSize = 18.sp,
           fontWeight = FontWeight.Bold,
           textAlign = TextAlign.Left,

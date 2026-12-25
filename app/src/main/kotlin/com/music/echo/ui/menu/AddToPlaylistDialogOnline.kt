@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -109,6 +110,7 @@ fun AddToPlaylistDialogOnline(
 ) {
   val database = LocalDatabase.current
   val context = LocalContext.current
+  val resources = LocalResources.current
   val coroutineScope = rememberCoroutineScope()
   val viewStateMap = remember { mutableStateMapOf<String, ItemsPage?>() }
   val (sortType, onSortTypeChange) =
@@ -294,7 +296,7 @@ fun AddToPlaylistDialogOnline(
                         withContext(Dispatchers.Main) {
                           Toast.makeText(
                               context,
-                              context.getString(R.string.added_to_playlist, playlist.playlist.name),
+                              resources.getString(R.string.added_to_playlist, playlist.playlist.name),
                               Toast.LENGTH_SHORT
                             )
                             .show()
@@ -367,9 +369,9 @@ fun AddToPlaylistDialogOnline(
                         withContext(Dispatchers.Main) {
                           Toast.makeText(
                               context,
-                              context.getString(
+                              resources.getString(
                                 R.string.added_to_playlist,
-                                context.getString(R.string.liked_songs)
+                                resources.getString(R.string.liked_songs)
                               ),
                               Toast.LENGTH_SHORT
                             )
@@ -428,7 +430,7 @@ fun AddToPlaylistDialogOnline(
             }
             Toast.makeText(
                 context,
-                context.getString(R.string.added_to_playlist, selectedPlaylist!!.playlist.name),
+                resources.getString(R.string.added_to_playlist, selectedPlaylist!!.playlist.name),
                 Toast.LENGTH_SHORT
               )
               .show()
@@ -444,7 +446,7 @@ fun AddToPlaylistDialogOnline(
             database.transaction { addSongToPlaylist(selectedPlaylist!!, songIds!!) }
             Toast.makeText(
                 context,
-                context.getString(R.string.added_to_playlist, selectedPlaylist!!.playlist.name),
+                resources.getString(R.string.added_to_playlist, selectedPlaylist!!.playlist.name),
                 Toast.LENGTH_SHORT
               )
               .show()

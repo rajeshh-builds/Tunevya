@@ -67,7 +67,12 @@ fun AboutScreen(
     withContext(Dispatchers.IO) {
       try {
         val url = java.net.URL("https://api.github.com/repos/EchoMusicApp/Echo-Music/contributors")
-        val json = url.openStream().bufferedReader().use { it.readText() }
+        val connection = (url.openConnection() as java.net.HttpURLConnection).apply {
+          setRequestProperty("User-Agent", "MyTunes-Android")
+          connectTimeout = 10000
+          readTimeout = 10000
+        }
+        val json = connection.inputStream.bufferedReader().use { it.readText() }
         val array = JSONArray(json)
         val list = mutableListOf<Contributor>()
         for (i in 0 until array.length()) {
@@ -170,34 +175,46 @@ fun AboutScreen(
         Material3SettingsGroup(
           title = "Developer & Support",
           items =
-            listOf(
+            buildList {
+              add(
               Material3SettingsItem(
                 icon = painterResource(R.drawable.star),
                 title = { Text("Lead Developer") },
                 description = { Text("Rajesh") },
                 onClick = { }
-              ),
-              Material3SettingsItem(
-                icon = painterResource(R.drawable.star),
-                title = { Text("Support Rajesh (Buy a Coffee)") },
-                description = { Text("Support MyTunes development via UPI") },
-                onClick = {
-                  try {
-                    val upiUri = Uri.parse("upi://pay?pa=rajesh@upi&pn=Rajesh&tn=Support%20MyTunes")
-                    val intent = Intent(Intent.ACTION_VIEW, upiUri)
-                    context.startActivity(intent)
-                  } catch (e: Exception) {
-                    uriHandler.openUri("https://github.com/rajeshh-builds/Aura-Music")
-                  }
-                }
-              ),
-              Material3SettingsItem(
-                icon = painterResource(R.drawable.star),
-                title = { Text("MyTunes Project") },
-                description = { Text("Emerald Pulse Open-Source Edition") },
-                onClick = { uriHandler.openUri("https://github.com/rajeshh-builds/Aura-Music") }
+              ))
+              if (BuildConfig.SUPPORT_UPI_ID.isNotBlank()) {
+                add(
+                  Material3SettingsItem(
+                    icon = painterResource(R.drawable.star),
+                    title = { Text("Support Rajesh (Buy a Coffee)") },
+                    description = { Text("Support MyTunes development via UPI") },
+                    onClick = {
+                      try {
+                        val upiUri = Uri.Builder()
+                          .scheme("upi")
+                          .authority("pay")
+                          .appendQueryParameter("pa", BuildConfig.SUPPORT_UPI_ID)
+                          .appendQueryParameter("pn", "Rajesh")
+                          .appendQueryParameter("tn", "Support MyTunes")
+                          .build()
+                        context.startActivity(Intent(Intent.ACTION_VIEW, upiUri))
+                      } catch (_: Exception) {
+                        uriHandler.openUri("https://github.com/rajeshh-builds/Aura-Music")
+                      }
+                    }
+                  )
+                )
+              }
+              add(
+                Material3SettingsItem(
+                  icon = painterResource(R.drawable.star),
+                  title = { Text("MyTunes Project") },
+                  description = { Text("Emerald Pulse Open-Source Edition") },
+                  onClick = { uriHandler.openUri("https://github.com/rajeshh-builds/Aura-Music") }
+                )
               )
-            )
+            }
         )
       }
 

@@ -55,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -91,6 +92,7 @@ import echo.music.iad1tya.ui.component.Material3MenuGroup
 import echo.music.iad1tya.ui.component.Material3MenuItemData
 import echo.music.iad1tya.ui.component.NewAction
 import echo.music.iad1tya.ui.component.NewActionGrid
+import echo.music.iad1tya.utils.ComposeToImage
 import echo.music.iad1tya.utils.rememberPreference
 import kotlin.math.log2
 import kotlin.math.pow
@@ -109,6 +111,7 @@ fun PlayerMenu(
 ) {
   mediaMetadata ?: return
   val context = LocalContext.current
+  val resources = LocalResources.current
   val database = LocalDatabase.current
   val playerConnection = LocalPlayerConnection.current ?: return
 
@@ -164,6 +167,10 @@ fun PlayerMenu(
 
   val librarySong by database.song(mediaMetadata.id).collectAsState(initial = null)
   val coroutineScope = rememberCoroutineScope()
+  val (spatialAudioEnabled, setSpatialAudioEnabled) =
+    rememberPreference(echo.music.iad1tya.constants.SpatialAudioKey, false)
+  val (bassBoostStrength, setBassBoostStrength) =
+    rememberPreference(echo.music.iad1tya.constants.BassBoostKey, 0f)
 
   val download by
     LocalDownloadUtil.current.getDownload(mediaMetadata.id).collectAsState(initial = null)
@@ -214,7 +221,7 @@ fun PlayerMenu(
             if (exportDirectoryUri.isBlank()) {
               android.widget.Toast.makeText(
                   context,
-                  context.getString(R.string.export_directory_not_set),
+                  resources.getString(R.string.export_directory_not_set),
                   android.widget.Toast.LENGTH_SHORT
                 )
                 .show()
@@ -400,16 +407,35 @@ fun PlayerMenu(
               text = stringResource(R.string.share),
               onClick = {
                 val shareText = "🎵 Listening to \"${mediaMetadata.title}\" by ${mediaMetadata.artists.joinToString { it.name }} on MyTunes!\nhttps://youtu.be/${mediaMetadata.id}"
-                val intent =
-                  android.content.Intent().apply {
-                    action = android.content.Intent.ACTION_SEND
-                    type = "text/plain"
-                    putExtra(
-                      android.content.Intent.EXTRA_TEXT,
-                      shareText
+                coroutineScope.launch {
+                  runCatching {
+                    val image = ComposeToImage.createSongShareCard(
+                      context = context,
+                      coverArtUrl = mediaMetadata.thumbnailUrl,
+                      songTitle = mediaMetadata.title,
+                      artistName = mediaMetadata.artists.joinToString { it.name }
                     )
+                    val uri = ComposeToImage.saveBitmapAsFile(
+                      context,
+                      image,
+                      "MyTunes-${mediaMetadata.id}"
+                    )
+                    val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                      type = "image/png"
+                      putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                      putExtra(android.content.Intent.EXTRA_TEXT, shareText)
+                      clipData = android.content.ClipData.newRawUri("MyTunes song card", uri)
+                      addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    context.startActivity(android.content.Intent.createChooser(intent, null))
+                  }.onFailure {
+                    val fallback = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                      type = "text/plain"
+                      putExtra(android.content.Intent.EXTRA_TEXT, shareText)
+                    }
+                    context.startActivity(android.content.Intent.createChooser(fallback, null))
                   }
-                context.startActivity(android.content.Intent.createChooser(intent, null))
+                }
                 onDismiss()
               }
             )
@@ -673,7 +699,7 @@ fun PlayerMenu(
                       if (exportDirectoryUri.isBlank()) {
                         android.widget.Toast.makeText(
                             context,
-                            context.getString(R.string.export_directory_not_set),
+                            resources.getString(R.string.export_directory_not_set),
                             android.widget.Toast.LENGTH_SHORT
                           )
                           .show()
@@ -833,8 +859,8 @@ fun PlayerMenu(
               )
               add(
                 Material3MenuItemData(
-                  title = { Text(text = "Dolby 3D Spatial Audio") },
-                  description = { Text(text = "Expand soundstage & immersion for headphones") },
+                  title = { Text(text = if (spatialAudioEnabled) "Spatial 3D: On" else "Spatial 3D: Off") },
+                  description = { Text(text = "One-tap headphone soundstage widening") },
                   icon = {
                     Icon(
                       painter = painterResource(R.drawable.tune),
@@ -843,7 +869,34 @@ fun PlayerMenu(
                     )
                   },
                   onClick = {
-                    navController.navigate("settings/player")
+                    setSpatialAudioEnabled(!spatialAudioEnabled)
+                    Toast.makeText(
+                      context,
+                      if (spatialAudioEnabled) "Spatial audio disabled" else "Spatial audio enabled",
+                      Toast.LENGTH_SHORT
+                    ).show()
+                    onDismiss()
+                  }
+                )
+              )
+              add(
+                Material3MenuItemData(
+                  title = { Text(text = if (bassBoostStrength > 0f) "Heavy Bass: On" else "Heavy Bass: Off") },
+                  description = { Text(text = "Hardware bass enhancement when supported") },
+                  icon = {
+                    Icon(
+                      painter = painterResource(R.drawable.equalizer),
+                      contentDescription = null,
+                      modifier = Modifier.size(24.dp)
+                    )
+                  },
+                  onClick = {
+                    setBassBoostStrength(if (bassBoostStrength > 0f) 0f else 0.7f)
+                    Toast.makeText(
+                      context,
+                      if (bassBoostStrength > 0f) "Heavy bass disabled" else "Heavy bass enabled",
+                      Toast.LENGTH_SHORT
+                    ).show()
                     onDismiss()
                   }
                 )
@@ -1006,6 +1059,7 @@ fun ListenTogetherDialog(visible: Boolean, mediaMetadata: MediaMetadata?, onDism
   if (!visible) return
 
   val context = LocalContext.current
+  val resources = LocalResources.current
   val listenTogetherManager = echo.music.iad1tya.LocalListenTogetherManager.current
 
   if (listenTogetherManager == null) {
@@ -2028,7 +2082,7 @@ fun ListenTogetherDialog(visible: Boolean, mediaMetadata: MediaMetadata?, onDism
                     savedUsername = finalUsername
                     Toast.makeText(
                         context,
-                        context.getString(R.string.joining_room, roomCodeInput),
+                        resources.getString(R.string.joining_room, roomCodeInput),
                         Toast.LENGTH_SHORT
                       )
                       .show()

@@ -39,18 +39,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Observer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -127,6 +130,7 @@ sealed class EchoUpdateStatus {
 @Composable
 fun UpdateScreen(navController: NavHostController) {
   val context = LocalContext.current
+  val resources = LocalResources.current
   val scope = rememberCoroutineScope()
   var status by remember {
     mutableStateOf<EchoUpdateStatus>(EchoUpdateStatus.NoUpdate(BuildConfig.VERSION_NAME))
@@ -142,11 +146,12 @@ fun UpdateScreen(navController: NavHostController) {
 
   LaunchedEffect(Unit) { DownloadNotificationManager.initialize(context) }
 
-  LaunchedEffect(Unit) {
-    WorkManager.getInstance(context)
-      .getWorkInfosForUniqueWorkLiveData("update_download")
-      .observeForever { workInfos ->
-        val workInfo = workInfos?.firstOrNull() ?: return@observeForever
+  DisposableEffect(context) {
+    val workLiveData =
+      WorkManager.getInstance(context).getWorkInfosForUniqueWorkLiveData("update_download")
+    val observer =
+      Observer<List<WorkInfo>> { workInfos ->
+        val workInfo = workInfos?.firstOrNull() ?: return@Observer
 
         when (workInfo.state) {
           WorkInfo.State.RUNNING -> {
@@ -164,7 +169,7 @@ fun UpdateScreen(navController: NavHostController) {
           WorkInfo.State.FAILED -> {
             isDownloading = false
             scope.launch {
-              snackbarHostState.showSnackbar(context.getString(R.string.download_failed))
+              snackbarHostState.showSnackbar(resources.getString(R.string.download_failed))
             }
           }
           WorkInfo.State.CANCELLED -> {
@@ -174,6 +179,10 @@ fun UpdateScreen(navController: NavHostController) {
           else -> {}
         }
       }
+    workLiveData.observeForever(observer)
+    onDispose {
+      workLiveData.removeObserver(observer)
+    }
   }
 
   LaunchedEffect(isDownloadComplete, downloadedFile) {
@@ -214,7 +223,7 @@ fun UpdateScreen(navController: NavHostController) {
             }
         },
         onError = {
-          status = EchoUpdateStatus.Error(context.getString(R.string.cant_check_updates))
+          status = EchoUpdateStatus.Error(resources.getString(R.string.cant_check_updates))
         }
       )
     }
@@ -632,29 +641,25 @@ private fun formatGitHubDate(githubDate: String): String =
   }
 
 fun isNewerVersion(latestVersion: String, currentVersion: String): Boolean {
-  val latestVersionClean = latestVersion.removePrefix("b").removePrefix("v")
-  val currentVersionClean = currentVersion.removePrefix("b").removePrefix("v")
+  data class ParsedVersion(val parts: List<Int>, val isBeta: Boolean)
 
-  val latestParts = latestVersionClean.split(".").map { it.toIntOrNull() ?: 0 }
-  val currentParts = currentVersionClean.split(".").map { it.toIntOrNull() ?: 0 }
-
-  for (i in 0 until maxOf(latestParts.size, currentParts.size)) {
-    val latest = latestParts.getOrElse(i) { 0 }
-    val current = currentParts.getOrElse(i) { 0 }
-    when {
-      latest > current -> return true
-      latest < current -> return false
+  fun parse(raw: String): ParsedVersion? {
+    val match = Regex("^([vb]?)([0-9]+(?:\\.[0-9]+)*)(?:[-+][0-9A-Za-z.-]+)?$").matchEntire(raw.trim())
+      ?: return null
+    val parts = match.groupValues[2].split('.').map { part ->
+      part.toIntOrNull() ?: return null
     }
+    return ParsedVersion(parts = parts, isBeta = match.groupValues[1] == "b")
   }
 
-  if (latestVersionClean == currentVersionClean) {
-    val latestIsBeta = latestVersion.startsWith("b")
-    val currentIsBeta = currentVersion.startsWith("b")
-
-    if (currentIsBeta && !latestIsBeta) return true
+  val latest = parse(latestVersion) ?: return false
+  val current = parse(currentVersion) ?: return false
+  for (i in 0 until maxOf(latest.parts.size, current.parts.size)) {
+    val latestPart = latest.parts.getOrElse(i) { 0 }
+    val currentPart = current.parts.getOrElse(i) { 0 }
+    if (latestPart != currentPart) return latestPart > currentPart
   }
-
-  return false
+  return current.isBeta && !latest.isBeta
 }
 
 suspend fun checkForUpdate(
@@ -752,7 +757,12 @@ suspend fun originalCheckForUpdateDisabled(
   withContext(Dispatchers.IO) {
     try {
       val url = URL("https://api.github.com/repos/rajeshh-builds/Aura-Music/releases/latest")
-      val json = url.openStream().bufferedReader().use { it.readText() }
+      val connection = (url.openConnection() as java.net.HttpURLConnection).apply {
+        setRequestProperty("User-Agent", "MyTunes-Android")
+        connectTimeout = 10000
+        readTimeout = 10000
+      }
+      val json = connection.inputStream.bufferedReader().use { it.readText() }
       val targetRelease = JSONObject(json)
 
       val currentVersion = BuildConfig.VERSION_NAME
@@ -773,7 +783,12 @@ suspend fun originalCheckForUpdateDisabled(
             URL(
               "https://github.com/rajeshh-builds/Aura-Music/releases/download/$tagWithPrefix/changelog.json"
             )
-          val changelogJson = changelogUrl.openStream().bufferedReader().use { it.readText() }
+          val changelogConn = (changelogUrl.openConnection() as java.net.HttpURLConnection).apply {
+            setRequestProperty("User-Agent", "MyTunes-Android")
+            connectTimeout = 10000
+            readTimeout = 10000
+          }
+          val changelogJson = changelogConn.inputStream.bufferedReader().use { it.readText() }
           val changelogData = JSONObject(changelogJson)
 
           description = changelogData.optString("description").takeIf { it.isNotEmpty() }

@@ -15,7 +15,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -101,6 +101,7 @@ fun FloatingMiniPlayer(
   val offsetXAnimatable = remember { Animatable(0f) }
   var dragStartTime by remember { mutableLongStateOf(0L) }
   var totalDragDistance by remember { mutableFloatStateOf(0f) }
+  var totalVerticalDrag by remember { mutableFloatStateOf(0f) }
   val animationSpec = remember {
     spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
   }
@@ -138,17 +139,23 @@ fun FloatingMiniPlayer(
         .then(
           if (swipeEnabled) {
             Modifier.pointerInput(Unit) {
-              detectHorizontalDragGestures(
+              detectDragGestures(
                 onDragStart = {
                   dragStartTime = System.currentTimeMillis()
                   totalDragDistance = 0f
+                  totalVerticalDrag = 0f
                 },
                 onDragCancel = {
                   coroutineScope.launch { offsetXAnimatable.animateTo(0f, animationSpec) }
                 },
-                onHorizontalDrag = { _, dragAmount ->
+                onDrag = { change, dragAmount ->
+                  change.consume()
+                  totalVerticalDrag += dragAmount.y
                   val adjustedDragAmount =
-                    if (layoutDirection == LayoutDirection.Rtl) -dragAmount else dragAmount
+                    if (layoutDirection == LayoutDirection.Rtl) -dragAmount.x else dragAmount.x
+                  if (abs(totalVerticalDrag) > abs(totalDragDistance) && abs(totalVerticalDrag) > 16f) {
+                    return@detectDragGestures
+                  }
                   val canSkipPrevious = playerConnection.player.previousMediaItemIndex != -1
                   val canSkipNext = playerConnection.player.nextMediaItemIndex != -1
                   val tryingToSwipeRight = adjustedDragAmount > 0
@@ -168,6 +175,11 @@ fun FloatingMiniPlayer(
                   }
                 },
                 onDragEnd = {
+                  if (totalVerticalDrag < -80f && abs(totalVerticalDrag) > abs(offsetXAnimatable.value)) {
+                    coroutineScope.launch { offsetXAnimatable.snapTo(0f) }
+                    onClick()
+                    return@detectDragGestures
+                  }
                   val dragDuration = System.currentTimeMillis() - dragStartTime
                   val velocity = if (dragDuration > 0) totalDragDistance / dragDuration else 0f
                   val currentOffset = offsetXAnimatable.value
@@ -211,77 +223,14 @@ fun FloatingMiniPlayer(
             vertical = if (isInline) 4.dp else 8.dp,
           ),
     ) {
-      // Rotating Vinyl Disc Animation
-      val infiniteTransition = rememberInfiniteTransition(label = "floatingVinylRotation")
-      val rotationAngle by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-          animation = tween(durationMillis = 8000, easing = LinearEasing),
-          repeatMode = RepeatMode.Restart
-        ),
-        label = "floatingVinylAngle"
+      // Rotating Vinyl Disc Animation (only active while playing to save GPU)
+      VinylArtThumb(
+        thumbnailUrl = mediaMetadata?.thumbnailUrl,
+        artSize = artSize,
+        isPlaying = isPlaying,
       )
-
-      Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-          .size(artSize)
-          .clip(CircleShape)
-          .background(Color(0xFF0F1713))
-          .border(1.dp, Color(0xFF1DB954).copy(alpha = 0.4f), CircleShape)
-      ) {
-        AsyncImage(
-          model = mediaMetadata?.thumbnailUrl,
-          contentDescription = null,
-          contentScale = ContentScale.Crop,
-          modifier = Modifier
-            .size(artSize)
-            .graphicsLayer {
-              rotationZ = if (isPlaying) rotationAngle else 0f
-            }
-            .clip(CircleShape),
-        )
-        // Center spindle hole
-        Box(
-          modifier = Modifier
-            .size(8.dp)
-            .clip(CircleShape)
-            .background(Color(0xFF060907))
-            .border(1.dp, Color(0xFF1DB954), CircleShape)
-        )
-      }
 
       Spacer(Modifier.width(if (isInline) 8.dp else 12.dp))
-
-      // Equalizer bars state
-      val eq1 by infiniteTransition.animateFloat(
-        initialValue = 0.2f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-          animation = tween(450, easing = LinearEasing),
-          repeatMode = RepeatMode.Reverse
-        ),
-        label = "eq1"
-      )
-      val eq2 by infiniteTransition.animateFloat(
-        initialValue = 0.4f,
-        targetValue = 0.9f,
-        animationSpec = infiniteRepeatable(
-          animation = tween(350, easing = LinearEasing),
-          repeatMode = RepeatMode.Reverse
-        ),
-        label = "eq2"
-      )
-      val eq3 by infiniteTransition.animateFloat(
-        initialValue = 0.3f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-          animation = tween(550, easing = LinearEasing),
-          repeatMode = RepeatMode.Reverse
-        ),
-        label = "eq3"
-      )
 
       if (isInline) {
         Row(
@@ -298,37 +247,7 @@ fun FloatingMiniPlayer(
           )
           if (isPlaying) {
             Spacer(Modifier.width(6.dp))
-            Row(
-              horizontalArrangement = Arrangement.spacedBy(2.dp),
-              verticalAlignment = Alignment.Bottom,
-              modifier = Modifier.height(14.dp)
-            ) {
-              val emeraldColor = Color(0xFF1DB954)
-              Canvas(modifier = Modifier.width(2.5.dp).height(14.dp)) {
-                drawRoundRect(
-                  color = emeraldColor,
-                  size = androidx.compose.ui.geometry.Size(size.width, size.height * eq1),
-                  topLeft = androidx.compose.ui.geometry.Offset(0f, size.height * (1f - eq1)),
-                  cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f)
-                )
-              }
-              Canvas(modifier = Modifier.width(2.5.dp).height(14.dp)) {
-                drawRoundRect(
-                  color = emeraldColor,
-                  size = androidx.compose.ui.geometry.Size(size.width, size.height * eq2),
-                  topLeft = androidx.compose.ui.geometry.Offset(0f, size.height * (1f - eq2)),
-                  cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f)
-                )
-              }
-              Canvas(modifier = Modifier.width(2.5.dp).height(14.dp)) {
-                drawRoundRect(
-                  color = emeraldColor,
-                  size = androidx.compose.ui.geometry.Size(size.width, size.height * eq3),
-                  topLeft = androidx.compose.ui.geometry.Offset(0f, size.height * (1f - eq3)),
-                  cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f)
-                )
-              }
-            }
+            FloatingEqualizerBars(barWidth = 2.5.dp, barHeight = 14.dp, spacing = 2.dp)
           }
         }
       } else {
@@ -354,37 +273,12 @@ fun FloatingMiniPlayer(
           }
           if (isPlaying) {
             Spacer(Modifier.width(6.dp))
-            Row(
-              horizontalArrangement = Arrangement.spacedBy(2.5.dp),
-              verticalAlignment = Alignment.Bottom,
-              modifier = Modifier.height(16.dp).padding(end = 4.dp)
-            ) {
-              val emeraldColor = Color(0xFF1DB954)
-              Canvas(modifier = Modifier.width(3.dp).height(16.dp)) {
-                drawRoundRect(
-                  color = emeraldColor,
-                  size = androidx.compose.ui.geometry.Size(size.width, size.height * eq1),
-                  topLeft = androidx.compose.ui.geometry.Offset(0f, size.height * (1f - eq1)),
-                  cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f)
-                )
-              }
-              Canvas(modifier = Modifier.width(3.dp).height(16.dp)) {
-                drawRoundRect(
-                  color = emeraldColor,
-                  size = androidx.compose.ui.geometry.Size(size.width, size.height * eq2),
-                  topLeft = androidx.compose.ui.geometry.Offset(0f, size.height * (1f - eq2)),
-                  cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f)
-                )
-              }
-              Canvas(modifier = Modifier.width(3.dp).height(16.dp)) {
-                drawRoundRect(
-                  color = emeraldColor,
-                  size = androidx.compose.ui.geometry.Size(size.width, size.height * eq3),
-                  topLeft = androidx.compose.ui.geometry.Offset(0f, size.height * (1f - eq3)),
-                  cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f)
-                )
-              }
-            }
+            FloatingEqualizerBars(
+              barWidth = 3.dp,
+              barHeight = 16.dp,
+              spacing = 2.5.dp,
+              modifier = Modifier.padding(end = 4.dp),
+            )
           }
         }
       }
@@ -424,6 +318,103 @@ fun FloatingMiniPlayer(
             tint = contentColor,
           )
         }
+      }
+    }
+  }
+}
+
+@Composable
+private fun VinylArtThumb(
+  thumbnailUrl: String?,
+  artSize: androidx.compose.ui.unit.Dp,
+  isPlaying: Boolean,
+) {
+  val rotationModifier =
+    if (isPlaying) {
+      val transition = rememberInfiniteTransition(label = "floatingVinylRotation")
+      val angle by
+        transition.animateFloat(
+          initialValue = 0f,
+          targetValue = 360f,
+          animationSpec =
+            infiniteRepeatable(
+              animation = tween(durationMillis = 8000, easing = LinearEasing),
+              repeatMode = RepeatMode.Restart,
+            ),
+          label = "floatingVinylAngle",
+        )
+      Modifier.graphicsLayer { rotationZ = angle }
+    } else {
+      Modifier
+    }
+
+  Box(
+    contentAlignment = Alignment.Center,
+    modifier =
+      Modifier.size(artSize)
+        .clip(CircleShape)
+        .background(Color(0xFF131D21))
+        .border(1.dp, Color(0xFF49E5B4).copy(alpha = 0.4f), CircleShape),
+  ) {
+    AsyncImage(
+      model = thumbnailUrl,
+      contentDescription = null,
+      contentScale = ContentScale.Crop,
+      modifier = Modifier.size(artSize).then(rotationModifier).clip(CircleShape),
+    )
+    Box(
+      modifier =
+        Modifier.size(8.dp)
+          .clip(CircleShape)
+          .background(Color(0xFF0A0E12))
+          .border(1.dp, Color(0xFF49E5B4), CircleShape),
+    )
+  }
+}
+
+@Composable
+private fun FloatingEqualizerBars(
+  barWidth: androidx.compose.ui.unit.Dp,
+  barHeight: androidx.compose.ui.unit.Dp,
+  spacing: androidx.compose.ui.unit.Dp,
+  modifier: Modifier = Modifier,
+) {
+  val eqTransition = rememberInfiniteTransition(label = "floatingEq")
+  val eq1 by
+    eqTransition.animateFloat(
+      initialValue = 0.2f,
+      targetValue = 1f,
+      animationSpec = infiniteRepeatable(animation = tween(450, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
+      label = "eq1",
+    )
+  val eq2 by
+    eqTransition.animateFloat(
+      initialValue = 0.4f,
+      targetValue = 0.9f,
+      animationSpec = infiniteRepeatable(animation = tween(350, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
+      label = "eq2",
+    )
+  val eq3 by
+    eqTransition.animateFloat(
+      initialValue = 0.3f,
+      targetValue = 1f,
+      animationSpec = infiniteRepeatable(animation = tween(550, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
+      label = "eq3",
+    )
+  val emeraldColor = Color(0xFF49E5B4)
+  Row(
+    horizontalArrangement = Arrangement.spacedBy(spacing),
+    verticalAlignment = Alignment.Bottom,
+    modifier = modifier.height(barHeight),
+  ) {
+    listOf(eq1, eq2, eq3).forEach { level ->
+      Canvas(modifier = Modifier.width(barWidth).height(barHeight)) {
+        drawRoundRect(
+          color = emeraldColor,
+          size = androidx.compose.ui.geometry.Size(size.width, size.height * level),
+          topLeft = androidx.compose.ui.geometry.Offset(0f, size.height * (1f - level)),
+          cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f),
+        )
       }
     }
   }

@@ -83,7 +83,7 @@
     <string name="duplicates_title">डुप्लिकेट गाने मिले</string>
     <string name="duplicates_description_multiple">इस प्लेलिस्ट में कुछ गाने पहले से मौजूद हैं। क्या आप उन्हें फिर से जोड़ना चाहते हैं?</string>
     <string name="playlist_imported">प्लेलिस्ट सफलतापूर्वक आयात की गई</string>
-    <string name="removed_song_from_playlist">गाने को प्लेलिस्ट से हटा दिया गया है</string>
+    <string name="removed_song_from_playlist">"%1$s" को प्लेलिस्ट से हटा दिया गया है</string>
     <string name="playlist_synced">प्लेलिस्ट सफलतापूर्वक सिंक की गई</string>
     <string name="sync_failed">सिंक विफल रहा</string>
     <string name="syncing_playlist">प्लेलिस्ट सिंक हो रही है…</string>
@@ -230,7 +230,7 @@
     <string name="sleep_timer">स्लीप टाइमर</string>
     <string name="end_of_song">गाने का अंत</string>
     <plurals name="minute">
-        <item quantity="one">1 मिनट</item>
+        <item quantity="one">%d मिनट</item>
         <item quantity="other">%d मिनट</item>
     </plurals>
     <string name="error_no_stream">कोई स्ट्रीम उपलब्ध नहीं है</string>

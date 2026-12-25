@@ -209,3 +209,16 @@
     public static int i(...);
     public static int w(...);
 }
+
+# Keep Firestore R8 build clean when protolite-well-known-types is excluded
+-dontwarn com.google.rpc.**
+-dontwarn com.google.type.**
+
+# Keep Firebase Auth, Firestore, Messaging & Google Sign-In reflection classes in release builds
+-keepattributes Signature,InnerClasses,EnclosingMethod
+-keep class com.google.firebase.** { *; }
+-keep class com.google.android.gms.auth.** { *; }
+-keep class com.google.android.gms.common.** { *; }
+-keep class com.google.android.gms.tasks.** { *; }
+-dontwarn com.google.firebase.**
+-dontwarn com.google.android.gms.auth.**

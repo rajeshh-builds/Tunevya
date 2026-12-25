@@ -69,11 +69,7 @@ fun AppFloatingNavBar(
     Color.White
   }
 
-  val selectedContentColor = when {
-    useGlass -> adaptiveTextColor
-    pureBlack -> Color.White
-    else -> MaterialTheme.colorScheme.primary
-  }
+  val selectedContentColor = MaterialTheme.colorScheme.primary
   
   val unselectedContentColor = when {
     useGlass -> adaptiveTextColor.copy(alpha = 0.65f)
@@ -95,8 +91,11 @@ fun AppFloatingNavBar(
       .firstOrNull { screen -> isRouteSelected(currentRoute, screen.route, navigationItems) }
       ?.route
 
-  val searchScreen = navigationItems.firstOrNull { it == Screens.Search }
-  val tabScreens = remember(navigationItems) { navigationItems.filter { it != Screens.Search } }
+  val searchScreen: Screens? = null
+  val tabScreens =
+    remember(navigationItems) {
+      navigationItems.filter { it == Screens.Home || it == Screens.Library }
+    }
 
   val accessoryContentColor =
     when {
@@ -205,6 +204,50 @@ fun AppFloatingNavBar(
         onClick = { onItemClick(screen, isSelected) },
       )
     }
+
+    // Stats tab
+    val isStatsSelected = currentRoute == Screens.Stats.route
+    tab(
+      key = Screens.Stats.route,
+      title = {
+        Text(
+          text = stringResource(Screens.Stats.titleId),
+          color = if (isStatsSelected) selectedContentColor else unselectedContentColor,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+      },
+      icon = {
+        Icon(
+          painter = painterResource(Screens.Stats.iconIdInactive),
+          contentDescription = stringResource(Screens.Stats.titleId),
+          tint = if (isStatsSelected) selectedContentColor else unselectedContentColor,
+        )
+      },
+      onClick = { onItemClick(Screens.Stats, isStatsSelected) },
+    )
+
+    // History tab
+    val isHistorySelected = currentRoute == Screens.History.route
+    tab(
+      key = Screens.History.route,
+      title = {
+        Text(
+          text = stringResource(Screens.History.titleId),
+          color = if (isHistorySelected) selectedContentColor else unselectedContentColor,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+      },
+      icon = {
+        Icon(
+          painter = painterResource(Screens.History.iconIdInactive),
+          contentDescription = stringResource(Screens.History.titleId),
+          tint = if (isHistorySelected) selectedContentColor else unselectedContentColor,
+        )
+      },
+      onClick = { onItemClick(Screens.History, isHistorySelected) },
+    )
 
     searchScreen?.let { screen ->
       val isSelected = screen.route == selectedTabKey

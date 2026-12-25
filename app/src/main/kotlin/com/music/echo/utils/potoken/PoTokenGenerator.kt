@@ -94,10 +94,9 @@ class PoTokenGenerator {
   }
 
   private companion object {
-    // Healthy cold-start (WebView spin-up + botguard JS + token gen) is ~2–5s in practice;
-    // 8s leaves slack for a slow device without making the user wait too long before the
-    // fallback chain (ANDROID_VR, etc.) takes over when the WebView hangs.
-    const val POTOKEN_TIMEOUT_MS = 8_000L
+    // Optimized to 2.0s so fallback clients (VISIONOS / ANDROID_VR) activate almost instantly
+    // rather than blocking playback on slow/cold WebView spin-up.
+    const val POTOKEN_TIMEOUT_MS = 2_000L
   }
 
   /**

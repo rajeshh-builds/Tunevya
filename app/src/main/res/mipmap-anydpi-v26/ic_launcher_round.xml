@@ -1,5 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-  <background android:drawable="@color/ic_launcher_background"/>
-  <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
-  <monochrome android:drawable="@mipmap/ic_launcher_foreground"/>
+    <background android:drawable="@drawable/ic_tunevya_launcher_bg" />
+    <foreground>
+        <inset
+            android:drawable="@drawable/ic_tunevya_logo"
+            android:inset="22%" />
+    </foreground>
+    <monochrome>
+        <inset
+            android:drawable="@drawable/ic_tunevya_logo_mono"
+            android:inset="22%" />
+    </monochrome>
 </adaptive-icon>

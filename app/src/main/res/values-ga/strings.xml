@@ -29,6 +29,7 @@
     <string name="search_library">Cuardaigh an leabharlann…</string>
     <string name="filter_library">Leabharlann</string>
     <plurals name="n_selected">
+        <item quantity="one">%d roghnaithe</item>
         <item quantity="two">%d roghnaithe</item>
         <item quantity="few">%d roghnaithe</item>
         <item quantity="many">%d roghnaithe</item>
