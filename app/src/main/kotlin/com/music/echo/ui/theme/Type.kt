@@ -14,30 +14,24 @@ import echo.music.iad1tya.R
 @OptIn(ExperimentalTextApi::class)
 val GoogleSansFontFamily = FontFamily(
     Font(
-        resId = R.font.google_sans_flex,
+        resId = R.font.plus_jakarta_sans,
         weight = FontWeight.Normal,
         variationSettings = FontVariation.Settings(
-            FontVariation.weight(400),
-            FontVariation.width(100f),
-            FontVariation.Setting("ROND", 100f)
+            FontVariation.weight(400)
         )
     ),
     Font(
-        resId = R.font.google_sans_flex,
+        resId = R.font.plus_jakarta_sans,
         weight = FontWeight.Medium,
         variationSettings = FontVariation.Settings(
-            FontVariation.weight(500),
-            FontVariation.width(100f),
-            FontVariation.Setting("ROND", 100f)
+            FontVariation.weight(500)
         )
     ),
     Font(
-        resId = R.font.google_sans_flex,
+        resId = R.font.plus_jakarta_sans,
         weight = FontWeight.Bold,
         variationSettings = FontVariation.Settings(
-            FontVariation.weight(700),
-            FontVariation.width(100f),
-            FontVariation.Setting("ROND", 100f)
+            FontVariation.weight(700)
         )
     )
 )
@@ -45,30 +39,24 @@ val GoogleSansFontFamily = FontFamily(
 @OptIn(ExperimentalTextApi::class)
 val SansFlexFontFamily = FontFamily(
     Font(
-        resId = R.font.sans_flex,
+        resId = R.font.outfit,
         weight = FontWeight.Normal,
         variationSettings = FontVariation.Settings(
-            FontVariation.weight(400),
-            FontVariation.width(100f),
-            FontVariation.Setting("ROND", 100f)
+            FontVariation.weight(400)
         )
     ),
     Font(
-        resId = R.font.sans_flex,
+        resId = R.font.outfit,
         weight = FontWeight.Medium,
         variationSettings = FontVariation.Settings(
-            FontVariation.weight(500),
-            FontVariation.width(100f),
-            FontVariation.Setting("ROND", 100f)
+            FontVariation.weight(500)
         )
     ),
     Font(
-        resId = R.font.sans_flex,
+        resId = R.font.outfit,
         weight = FontWeight.Bold,
         variationSettings = FontVariation.Settings(
-            FontVariation.weight(700),
-            FontVariation.width(100f),
-            FontVariation.Setting("ROND", 100f)
+            FontVariation.weight(700)
         )
     )
 )

@@ -37,8 +37,8 @@ android {
     applicationId = "echo.music.listen"
     minSdk = 26
     targetSdk = 35
-    versionCode = 170
-    versionName = "1.5.9-local"
+    versionCode = 171
+    versionName = "1.6.0"
     val supportUpiId = project.findProperty("SUPPORT_UPI_ID")?.toString().orEmpty()
     buildConfigField("String", "SUPPORT_UPI_ID", "\"${supportUpiId.replace("\"", "\\\"")}\"")
 
@@ -175,6 +175,11 @@ android {
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       buildConfigField("String", "ARCHITECTURE", "\"arm64-v8a\"")
     }
+    create("localRelease") {
+      initWith(getByName("release"))
+      signingConfig = signingConfigs.getByName("debug")
+      matchingFallbacks += listOf("release")
+    }
   }
 
   compileOptions {
@@ -212,7 +217,7 @@ android {
 
   packaging {
     jniLibs {
-      useLegacyPackaging = false
+      useLegacyPackaging = true
     }
     resources {
       excludes += "/META-INF/{AL2.0,LGPL2.1}"

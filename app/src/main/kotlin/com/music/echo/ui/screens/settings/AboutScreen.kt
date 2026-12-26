@@ -200,7 +200,7 @@ fun AboutScreen(
                           .build()
                         context.startActivity(Intent(Intent.ACTION_VIEW, upiUri))
                       } catch (_: Exception) {
-                        uriHandler.openUri("https://github.com/rajeshh-builds/Aura-Music")
+                        uriHandler.openUri("https://github.com/rajeshh-builds/Tunevya")
                       }
                     }
                   )
@@ -211,7 +211,7 @@ fun AboutScreen(
                   icon = painterResource(R.drawable.star),
                   title = { Text("MyTunes Project") },
                   description = { Text("Emerald Pulse Open-Source Edition") },
-                  onClick = { uriHandler.openUri("https://github.com/rajeshh-builds/Aura-Music") }
+                  onClick = { uriHandler.openUri("https://github.com/rajeshh-builds/Tunevya") }
                 )
               )
             }

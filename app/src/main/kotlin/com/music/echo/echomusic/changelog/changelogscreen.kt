@@ -135,7 +135,7 @@ fun ChangelogScreen(
           }
         } else {
           val changelogUrl =
-            URL("https://github.com/rajeshh-builds/Aura-Music/releases/download/$tag/changelog.json")
+            URL("https://github.com/rajeshh-builds/Tunevya/releases/download/$tag/changelog.json")
           val connection = changelogUrl.openConnection() as HttpURLConnection
           connection.setRequestProperty("User-Agent", "echomusic-Changelog-App")
           connection.setRequestProperty("Accept", "application/json")
@@ -211,7 +211,7 @@ fun ChangelogScreen(
     isFetchingOldReleases = true
     coroutineScope.launch(Dispatchers.IO) {
       try {
-        val releasesUrl = URL("https://api.github.com/repos/rajeshh-builds/Aura-Music/releases")
+        val releasesUrl = URL("https://api.github.com/repos/rajeshh-builds/Tunevya/releases")
         val connection = releasesUrl.openConnection() as HttpURLConnection
         connection.setRequestProperty("User-Agent", "echomusic-Changelog-App")
         connection.setRequestProperty("Accept", "application/vnd.github+json")

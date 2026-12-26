@@ -350,7 +350,7 @@ fun UpdateScreen(navController: NavHostController) {
                     } else {
                       val urlToDownload =
                         currentStatus.apkUrl
-                          ?: "https://github.com/rajeshh-builds/Aura-Music/releases/download/${currentStatus.version}/IRAH_Music-${currentStatus.version}-arm64-release.apk"
+                          ?: "https://github.com/rajeshh-builds/Tunevya/releases/download/${currentStatus.version}/Tunevya-${currentStatus.version}-arm64.apk"
 
                       val constraints =
                         Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
@@ -679,9 +679,9 @@ suspend fun checkForUpdate(
 ) {
   withContext(Dispatchers.IO) {
     try {
-      val url = URL("https://api.github.com/repos/rajeshh-builds/Aura-Music/releases/latest")
+      val url = URL("https://api.github.com/repos/rajeshh-builds/Tunevya/releases/latest")
       val connection = url.openConnection() as java.net.HttpURLConnection
-      connection.setRequestProperty("User-Agent", "MyTunes-Android")
+      connection.setRequestProperty("User-Agent", "Tunevya-Android")
       connection.connectTimeout = 10000
       connection.readTimeout = 10000
       
@@ -707,15 +707,27 @@ suspend fun checkForUpdate(
 
       var apkSizeInMB = ""
       var apkDownloadUrl = ""
+      val preferArm64 = Build.SUPPORTED_ABIS.any { it.contains("arm64") }
+      var selectedAsset: JSONObject? = null
+      var selectedScore = -1
       for (j in 0 until assets.length()) {
         val asset = assets.getJSONObject(j)
         val assetName = asset.getString("name").lowercase()
         if (assetName.endsWith(".apk")) {
-          val apkSizeInBytes = asset.getLong("size")
-          apkSizeInMB = String.format("%.1f", apkSizeInBytes / (1024.0 * 1024.0))
-          apkDownloadUrl = asset.getString("browser_download_url")
-          break
+          var score = 1
+          if (preferArm64 && assetName.contains("arm64")) score += 4
+          if (assetName.contains("universal")) score += 2
+          if (!assetName.contains("debug")) score += 1
+          if (score > selectedScore) {
+            selectedScore = score
+            selectedAsset = asset
+          }
         }
+      }
+      if (selectedAsset != null) {
+        val apkSizeInBytes = selectedAsset.getLong("size")
+        apkSizeInMB = String.format("%.1f", apkSizeInBytes / (1024.0 * 1024.0))
+        apkDownloadUrl = selectedAsset.getString("browser_download_url")
       }
 
       withContext(Dispatchers.Main) {
@@ -756,9 +768,9 @@ suspend fun originalCheckForUpdateDisabled(
 ) {
   withContext(Dispatchers.IO) {
     try {
-      val url = URL("https://api.github.com/repos/rajeshh-builds/Aura-Music/releases/latest")
+      val url = URL("https://api.github.com/repos/rajeshh-builds/Tunevya/releases/latest")
       val connection = (url.openConnection() as java.net.HttpURLConnection).apply {
-        setRequestProperty("User-Agent", "MyTunes-Android")
+        setRequestProperty("User-Agent", "Tunevya-Android")
         connectTimeout = 10000
         readTimeout = 10000
       }
@@ -781,10 +793,10 @@ suspend fun originalCheckForUpdateDisabled(
         try {
           val changelogUrl =
             URL(
-              "https://github.com/rajeshh-builds/Aura-Music/releases/download/$tagWithPrefix/changelog.json"
+              "https://github.com/rajeshh-builds/Tunevya/releases/download/$tagWithPrefix/changelog.json"
             )
           val changelogConn = (changelogUrl.openConnection() as java.net.HttpURLConnection).apply {
-            setRequestProperty("User-Agent", "MyTunes-Android")
+            setRequestProperty("User-Agent", "Tunevya-Android")
             connectTimeout = 10000
             readTimeout = 10000
           }
@@ -914,7 +926,7 @@ suspend fun fetchChangelogForVersion(currentVersion: String): WhatsNewInfo? =
     try {
       val cleanCurrent = currentVersion.removePrefix("b").removePrefix("v").trim()
       val releasesJson =
-        openTimedStream("https://api.github.com/repos/rajeshh-builds/Aura-Music/releases")
+        openTimedStream("https://api.github.com/repos/rajeshh-builds/Tunevya/releases")
           .bufferedReader()
           .use { it.readText() }
       val releases = JSONArray(releasesJson)
@@ -936,7 +948,7 @@ suspend fun fetchChangelogForVersion(currentVersion: String): WhatsNewInfo? =
       try {
         val changelogJson =
           openTimedStream(
-              "https://github.com/rajeshh-builds/Aura-Music/releases/download/$tag/changelog.json"
+              "https://github.com/rajeshh-builds/Tunevya/releases/download/$tag/changelog.json"
             )
             .bufferedReader()
             .use { it.readText() }

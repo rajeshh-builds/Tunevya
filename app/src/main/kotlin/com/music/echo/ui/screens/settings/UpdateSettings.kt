@@ -90,9 +90,9 @@ fun UpdateSettings(
     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
       try {
         val url =
-          java.net.URL("https://api.github.com/repos/rajeshh-builds/Aura-Music/releases/latest")
+          java.net.URL("https://api.github.com/repos/rajeshh-builds/Tunevya/releases/latest")
         val connection = url.openConnection() as java.net.HttpURLConnection
-        connection.setRequestProperty("User-Agent", "MyTunes-Android")
+        connection.setRequestProperty("User-Agent", "Tunevya-Android")
         connection.connectTimeout = 10000
         connection.readTimeout = 10000
 
@@ -144,7 +144,7 @@ fun UpdateSettings(
               if (isUpdateAvailable) {
                 Text(
                   text = "New update is available",
-                  color = androidx.compose.ui.graphics.Color.Red
+                  color = MaterialTheme.colorScheme.primary
                 )
               } else {
                 Text(stringResource(R.string.version, BuildConfig.VERSION_NAME))

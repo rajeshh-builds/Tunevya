@@ -66,7 +66,7 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
             requestMethod = "GET"
             connectTimeout = 20000
             readTimeout = 20000
-            setRequestProperty("User-Agent", "IRAH-Music-Updater")
+            setRequestProperty("User-Agent", "Tunevya-Updater")
           }
           conn.connect()
           val code = conn.responseCode

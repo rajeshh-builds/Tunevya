@@ -707,8 +707,7 @@ class MainActivity : ComponentActivity() {
           onDismiss = { showUpdateDialog = false },
           onUpdate = {
             showUpdateDialog = false
-            val updateTitle = resources.getString(R.string.system_update)
-            navController.navigate("settings?highlightKey=" + android.net.Uri.encode(updateTitle))
+            navController.navigate("update")
           }
         )
       } else {
@@ -765,6 +764,7 @@ class MainActivity : ComponentActivity() {
             checkForUpdate(
               context = this@MainActivity,
               onSuccess = { latestVersion, hasUpdate, changelog, _, _, description, _, apkUrl ->
+                saveUpdateAvailableState(this@MainActivity, hasUpdate)
                 if (hasUpdate && !apkUrl.isNullOrEmpty()) {
                   availableUpdateVersion = latestVersion
                   availableUpdateChangelog = changelog

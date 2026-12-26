@@ -20,7 +20,7 @@ object UpdatePackageVerifier {
     val installed = packageManager.installedInfo(context.packageName)
       ?: return UpdatePackageVerification(false, "Installed package metadata is unavailable")
     if (archive.packageName != context.packageName) {
-      return UpdatePackageVerification(false, "Update package ID does not match MyTunes")
+      return UpdatePackageVerification(false, "Update package ID does not match Tunevya")
     }
     val archiveCertificates = archive.certificateDigests()
     val installedCertificates = installed.certificateDigests()
