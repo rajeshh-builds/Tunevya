@@ -325,11 +325,20 @@ fun UpdateScreen(navController: NavHostController) {
                       }
                       file.let { f ->
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                          if (!context.packageManager.canRequestPackageInstalls()) {
-                            val intent =
-                              Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
-                                .apply { data = Uri.parse("package:${context.packageName}") }
-                            context.startActivity(intent)
+                          val canInstall =
+                            try {
+                              context.packageManager.canRequestPackageInstalls()
+                            } catch (e: SecurityException) {
+                              Log.w("UpdateInstall", "canRequestPackageInstalls blocked: ${e.message}")
+                              false
+                            }
+                          if (!canInstall) {
+                            runCatching {
+                              val intent =
+                                Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
+                                  .apply { data = Uri.parse("package:${context.packageName}") }
+                              context.startActivity(intent)
+                            }
                             return@let
                           }
                         }
