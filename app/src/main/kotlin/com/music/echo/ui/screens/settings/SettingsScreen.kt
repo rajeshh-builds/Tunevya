@@ -98,19 +98,26 @@ fun SettingsScreen(
     )
     Text(
       text = stringResource(R.string.settings),
-      style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold),
+      style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
       color = MaterialTheme.colorScheme.onBackground,
-      modifier = Modifier.padding(start = 8.dp, top = 24.dp, bottom = 16.dp)
+      modifier = Modifier.padding(start = 8.dp, top = 24.dp, bottom = 4.dp)
+    )
+    Text(
+      text = "Tunevya • Emerald Rhythm",
+      style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+      color = MaterialTheme.colorScheme.primary,
+      modifier = Modifier.padding(start = 8.dp, bottom = 14.dp)
     )
 
     TextField(
       value = searchQuery,
       onValueChange = { searchQuery = it },
-      placeholder = { Text(stringResource(R.string.search)) },
+      placeholder = { Text("Search settings, lyrics, audio…") },
       leadingIcon = {
         Icon(
           imageVector = Icons.Rounded.Search,
-          contentDescription = stringResource(R.string.search)
+          contentDescription = stringResource(R.string.search),
+          tint = MaterialTheme.colorScheme.primary
         )
       },
       trailingIcon = {
@@ -123,11 +130,13 @@ fun SettingsScreen(
       shape = RoundedCornerShape(28.dp),
       colors =
         TextFieldDefaults.colors(
+          focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f),
+          unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
           focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
           unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
           disabledIndicatorColor = androidx.compose.ui.graphics.Color.Transparent
         ),
-      modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 16.dp)
+      modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 16.dp)
     )
 
     val itemsList = buildList {
@@ -298,7 +307,7 @@ fun SettingsScreen(
                 {
                   Text(
                     text = stringResource(R.string.update_available),
-                    color = MaterialTheme.colorScheme.error
+                    color = MaterialTheme.colorScheme.primary
                   )
                 }
               } else {
@@ -430,7 +439,14 @@ fun SettingsScreen(
       }
     }
 
-    Spacer(modifier = Modifier.height(50.dp))
+    Spacer(modifier = Modifier.height(24.dp))
+    Text(
+      text = "Tunevya v${echo.music.iad1tya.BuildConfig.VERSION_NAME} • Every beat finds you.",
+      style = MaterialTheme.typography.labelSmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      textAlign = TextAlign.Center,
+      modifier = Modifier.fillMaxWidth().padding(bottom = 26.dp)
+    )
     Spacer(
       Modifier.windowInsetsPadding(
         LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Bottom)

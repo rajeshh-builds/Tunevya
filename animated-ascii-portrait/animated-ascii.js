@@ -16,7 +16,7 @@
   const SCRAMBLE = "!<>-_\\/[]{}=+*^?#%@$&01";
   const FONT = "'Courier New', Consolas, ui-monospace, Menlo, monospace";
   const CHAR_ASPECT = 0.62;
-  const CELL_PX_TARGET = 5.4;
+  const CELL_PX_TARGET = 6.2;
   const REVEAL_SECONDS = 3.0;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -93,10 +93,10 @@
     stage = { x: 0, y: 0, w: W, h: H };
     if (!image) return;
 
-    // Fit 100% of the FULL uncropped image crisply inside the viewport
+    // Fit 100% of the half-cut portrait crisply inside the viewport
     const imgAspect = image.width / image.height;
-    const portraitH = Math.min(stage.h * 0.96, (stage.w * 0.95) / imgAspect);
-    rows = clamp(Math.round(portraitH / CELL_PX_TARGET), 116, 164);
+    const portraitH = Math.min(stage.h * 0.96, (stage.w * 0.96) / imgAspect);
+    rows = clamp(Math.round(portraitH / CELL_PX_TARGET), 76, 118);
     cols = Math.round((rows * imgAspect) / CHAR_ASPECT);
     cellH = portraitH / rows;
     cellW = cellH * CHAR_ASPECT;
@@ -174,8 +174,8 @@
         const cell = { c, r, R, G, B, lum, fade: clamp(aNorm, 0, 1) };
         const fd = Math.hypot((c - fcx) / (face.w * cols), (r - fcy) / (face.h * rows));
         const onBody = (settings.body || []).some((poly) => pointInPoly(c / cols, r / rows, poly));
-        cell.hair = fd > 1.0 && base < 0.36 && !onBody && r < rows * 0.46
-          ? clamp((fd - 1.0) * 1.35, 0, 1) * smooth(fcy - face.h * rows, rows * 0.48, r)
+        cell.hair = fd > 1.0 && base < 0.36 && !onBody && r < rows * 0.86
+          ? clamp((fd - 1.0) * 1.35, 0, 1) * smooth(fcy - face.h * rows, rows * 0.84, r)
           : 0;
         cell.body = r / rows;
         cell.delay = 0.25 + clamp(fd / 3.4, 0, 1) * (REVEAL_SECONDS - 1.0) + hash(c, r) * 0.45;
@@ -239,7 +239,7 @@
       if ((0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]) / 255 < 0.72) darkMask[i] = 1;
     }
     const face = settings.face || { x: 0.41 };
-    for (let r = 0; r < Math.floor(rows * 0.44); r++) {
+    for (let r = 0; r < Math.floor(rows * 0.82); r++) {
       for (let c = 0; c < cols; c++) {
         if (grid[r][c]) continue;
         let touching = false;
@@ -297,22 +297,21 @@
       const cell = cells[i];
       const { lum, R, G, B } = cell;
 
-      // Exact clarity-proven tone curve: keeps dark brows/pupils dark & cheeks natural (NO blown-out white 8888 blocks!)
+      // Matches half_preview.png clarity parameters exactly: crisp dark eyes/brows + bright warm skin & glasses
       const tone = isDark
-        ? Math.pow(clamp((lum - 0.03) / 0.93, 0, 1), 0.94)
-        : Math.pow(clamp(1 - lum, 0, 1), 0.92);
+        ? Math.pow(clamp((lum - 0.025) / 0.92, 0, 1), 0.88)
+        : Math.pow(clamp(1 - lum, 0, 1), 0.90);
       cell.ch = cell.wisp || RAMP[clamp(Math.round(tone * maxIdx), 0, maxIdx)];
 
-      // True photo RGB (only +12% vibrancy and +10% gentle lift so skin, glasses, eyes & kurti stay true to photo!)
       const gray = 0.299 * R + 0.587 * G + 0.114 * B;
       const sat = isDark ? 1.12 : 1.08;
       let r = gray + (R - gray) * sat;
       let g = gray + (G - gray) * sat;
       let b = gray + (B - gray) * sat;
       if (isDark) {
-        r = clamp(r * 1.10, 0, 255) | 0;
-        g = clamp(g * 1.10, 0, 255) | 0;
-        b = clamp(b * 1.10, 0, 255) | 0;
+        r = clamp(r * 1.14, 0, 248) | 0;
+        g = clamp(g * 1.14, 0, 248) | 0;
+        b = clamp(b * 1.14, 0, 248) | 0;
       } else {
         r = clamp(r * 0.68, 0, 220) | 0;
         g = clamp(g * 0.68, 0, 220) | 0;
@@ -372,7 +371,7 @@
     const face = settings.face || { x: 0.41, y: 0.29 };
     const eyeY = eyes.length ? eyes[0].cy / rows : face.y;
     const intro = easeOut(t / (REVEAL_SECONDS + 1.0));
-    const baseZoom = closeupMode ? 1.85 : 1.0;
+    const baseZoom = closeupMode ? 1.45 : 1.0;
     const fx = offsetX + face.x * cols * cellW;
     const fy = offsetY + (closeupMode ? face.y : (eyeY + (0.5 - eyeY) * intro)) * rows * cellH;
     const viewCenterX = closeupMode ? W * 0.5 : fx;
@@ -440,8 +439,8 @@
       let y = offsetY + cell.r * cellH + halfH;
       let glow = 0;
 
-      // Subtle breathing on lower body
-      const lower = smooth(0.48, 1, cell.body);
+      // Subtle breathing on lower neck/collar only (never warps chin/mouth)
+      const lower = smooth(0.84, 1, cell.body);
       y -= breathe * 2.2 * lower;
       x += (x - chestX) * 0.004 * breathe * lower + Math.sin(t * 0.55) * 1.0 * lower * motion;
 
@@ -579,7 +578,7 @@
     bctx.drawImage(canvas, 0, 0, bw, bh);
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = 0.20;
+    ctx.globalAlpha = 0.22;
     if ("filter" in ctx) ctx.filter = "blur(2.0px)";
     ctx.drawImage(bloom, 0, 0, W, H);
     ctx.restore();

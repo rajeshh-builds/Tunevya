@@ -780,16 +780,23 @@ class MainActivity : ComponentActivity() {
         val (useNewMiniPlayerDesign) =
           rememberPreference(UseNewMiniPlayerDesignKey, defaultValue = true)
         LaunchedEffect(Unit) {
-          val migratedKey = androidx.datastore.preferences.core.booleanPreferencesKey("mytunes_ui_migrated_v2")
+          val migratedKey = androidx.datastore.preferences.core.booleanPreferencesKey("tunevya_ui_migrated_v3")
           dataStore.edit { prefs ->
             if (prefs[migratedKey] != true) {
+              prefs[echo.music.iad1tya.constants.UseNewPlayerDesignKey] = true
               prefs[UseNewMiniPlayerDesignKey] = true
+              prefs[echo.music.iad1tya.constants.PlayerBackgroundStyleKey] = PlayerBackgroundStyle.GLOW_ANIMATED.name
+              prefs[MiniPlayerBackgroundStyleKey] = PlayerBackgroundStyle.GLOW_ANIMATED.name
+              prefs[echo.music.iad1tya.constants.ShowLyricsKey] = true
+              prefs[echo.music.iad1tya.constants.ShowLyricsOnPlayerKey] = true
+              prefs[echo.music.iad1tya.constants.DataSaverEnabledKey] = false
+              prefs[echo.music.iad1tya.constants.FetchFasterLyricsKey] = true
               prefs[UseFloatingNavBarKey] = true
               prefs[LiquidGlassGlobalEnabledKey] = true
               prefs[LiquidGlassMiniPlayerEnabledKey] = true
               prefs[LiquidGlassPlayerEnabledKey] = true
               prefs[LiquidGlassNavBarEnabledKey] = true
-              prefs[MiniPlayerBackgroundStyleKey] = PlayerBackgroundStyle.GLOW_ANIMATED.name
+              prefs[LiquidGlassChromaticAberrationKey] = false
               prefs[PureBlackMiniPlayerKey] = true
               prefs[PureBlackKey] = true
               prefs[migratedKey] = true

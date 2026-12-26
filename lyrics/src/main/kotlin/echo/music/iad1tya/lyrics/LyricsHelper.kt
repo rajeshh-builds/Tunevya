@@ -1,9 +1,11 @@
 package echo.music.iad1tya.lyrics
 
 import android.content.Context
+import android.util.Log
 import android.util.LruCache
 import dagger.hilt.android.qualifiers.ApplicationContext
 import echo.music.iad1tya.constants.FetchFasterLyricsKey
+import echo.music.iad1tya.constants.LyricsProviderOrderKey
 import echo.music.iad1tya.db.entities.LyricsEntity.Companion.LYRICS_NOT_FOUND
 import echo.music.iad1tya.models.MediaMetadata
 import echo.music.iad1tya.playback.LyricsWithProvider
@@ -14,13 +16,12 @@ import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class LyricsHelper
 @Inject
@@ -30,8 +31,29 @@ constructor(
 ) {
 
   private suspend fun resolveLyricsProviders(): List<LyricsProvider> {
-    val defaultOrder = LyricsProviderRegistry.getDefaultProviderOrder()
-    return defaultOrder.mapNotNull { LyricsProviderRegistry.getProviderByName(it) }
+    val prefs = runCatching { context.dataStore.data.first() }.getOrNull()
+    val savedOrder = prefs?.get(LyricsProviderOrderKey).orEmpty()
+    val orderedNames =
+      if (savedOrder.isNotBlank()) {
+        val custom = LyricsProviderRegistry.deserializeProviderOrder(savedOrder)
+        val missing = LyricsProviderRegistry.getDefaultProviderOrder().filter { it !in custom }
+        custom + missing
+      } else {
+        listOf(
+          "LrcLib",
+          "BetterLyrics",
+          "SimpMusic",
+          "Kugou",
+          "YouTubeSubtitle",
+          "YouTubeMusic",
+          "YouLyPlus",
+          "Paxsenix",
+          "Unison",
+        )
+      }
+    return orderedNames
+      .mapNotNull { LyricsProviderRegistry.getProviderByName(it) }
+      .filter { provider -> runCatching { provider.isEnabled(context) }.getOrDefault(false) }
   }
 
   private val cache = LruCache<String, List<LyricsResult>>(MAX_CACHE_SIZE)
@@ -41,7 +63,7 @@ constructor(
     currentLyricsJob?.cancel()
 
     val cached = cache.get(mediaMetadata.id)?.firstOrNull()
-    if (cached != null) {
+    if (cached != null && cached.lyrics.isNotBlank() && cached.lyrics != LYRICS_NOT_FOUND) {
       return LyricsWithProvider(cached.lyrics, cached.providerName)
     }
 
@@ -53,102 +75,79 @@ constructor(
       }
 
     if (!isNetworkAvailable) {
+      Log.w("TunevyaLyrics", "No network while fetching lyrics for '${mediaMetadata.title}'")
       return LyricsWithProvider(LYRICS_NOT_FOUND, "Unknown")
     }
 
     val providers = resolveLyricsProviders()
-    if (providers.isEmpty()) return LyricsWithProvider(LYRICS_NOT_FOUND, "Unknown")
+    if (providers.isEmpty()) {
+      Log.w("TunevyaLyrics", "No enabled lyrics providers")
+      return LyricsWithProvider(LYRICS_NOT_FOUND, "Unknown")
+    }
 
-    val fetchFaster = context.dataStore.data.first()[FetchFasterLyricsKey] ?: false
+    val fetchFaster = runCatching { context.dataStore.data.first()[FetchFasterLyricsKey] }.getOrNull() ?: true
+    val artistStr = mediaMetadata.artists.joinToString { it.name }
+    Log.i("TunevyaLyrics", "Fetching lyrics for '${mediaMetadata.title}' by '$artistStr' (providers=${providers.size}, fast=$fetchFaster)")
 
     return coroutineScope {
       currentLyricsJob = coroutineContext[Job]
-      if (fetchFaster) {
-        val channel = Channel<LyricsWithProvider?>(providers.size)
-        providers.forEach { provider ->
-          launch {
-            try {
-              val result =
-                provider.getLyrics(
-                  mediaMetadata.id,
-                  mediaMetadata.title,
-                  mediaMetadata.artists.joinToString { it.name },
-                  mediaMetadata.duration,
-                  mediaMetadata.album?.title,
-                )
-              result
-                .onSuccess { lyrics ->
-                  if (lyrics != LYRICS_NOT_FOUND && lyrics.isNotBlank()) {
-                    channel.send(LyricsWithProvider(lyrics, provider.name))
-                  } else {
-                    channel.send(null)
-                  }
-                }
-                .onFailure {
-                  reportException(it)
-                  channel.send(null)
-                }
-            } catch (e: Exception) {
-              reportException(e)
-              channel.send(null)
-            }
-          }
-        }
-
-        var responses = 0
-        val receivedUnsynced = mutableListOf<LyricsWithProvider>()
-
-        while (responses < providers.size) {
-          val result = channel.receive()
-          responses++
-          if (result != null) {
-            val isSynced = result.lyrics?.trimStart()?.startsWith("[") == true
-            if (isSynced) {
-              coroutineContext.cancelChildren()
-              return@coroutineScope result
-            } else {
-              receivedUnsynced.add(result)
-            }
-          }
-        }
-        return@coroutineScope receivedUnsynced.firstOrNull()
-          ?: LyricsWithProvider(LYRICS_NOT_FOUND, "Unknown")
-      } else {
-        val deferreds =
-          providers.associateWith { provider ->
-            async {
+      val channel = Channel<LyricsWithProvider?>(providers.size)
+      providers.forEach { provider ->
+        launch {
+          val fetched =
+            withTimeoutOrNull(4_500L) {
               try {
-                provider
-                  .getLyrics(
+                val res =
+                  provider.getLyrics(
                     mediaMetadata.id,
                     mediaMetadata.title,
-                    mediaMetadata.artists.joinToString { it.name },
+                    artistStr,
                     mediaMetadata.duration,
                     mediaMetadata.album?.title,
                   )
-                  .getOrNull()
+                res.getOrElse { err ->
+                  Log.w("TunevyaLyrics", "${provider.name} failed: ${err.message}")
+                  reportException(err)
+                  null
+                }
               } catch (e: Exception) {
+                Log.w("TunevyaLyrics", "${provider.name} threw: ${e.message}")
                 reportException(e)
                 null
               }
             }
-          }
-
-        var bestUnsynced: LyricsWithProvider? = null
-        for (provider in providers) {
-          val result = deferreds[provider]?.await()
-          if (result != null && result != LYRICS_NOT_FOUND && result.isNotBlank()) {
-            val isSynced = result.trimStart().startsWith("[")
-            if (isSynced) {
-              coroutineContext.cancelChildren()
-              return@coroutineScope LyricsWithProvider(result, provider.name)
-            } else if (bestUnsynced == null) {
-              bestUnsynced = LyricsWithProvider(result, provider.name)
-            }
+          if (!fetched.isNullOrBlank() && fetched != LYRICS_NOT_FOUND) {
+            Log.i("TunevyaLyrics", "${provider.name} returned ${fetched.length} chars (synced=${fetched.trimStart().startsWith("[")})")
+            channel.send(LyricsWithProvider(fetched, provider.name))
+          } else {
+            channel.send(null)
           }
         }
-        return@coroutineScope bestUnsynced ?: LyricsWithProvider(LYRICS_NOT_FOUND, "Unknown")
       }
+
+      var responses = 0
+      val receivedUnsynced = mutableListOf<LyricsWithProvider>()
+
+      while (responses < providers.size) {
+        val result = channel.receive()
+        responses++
+        if (result != null) {
+          val isSynced = result.lyrics?.trimStart()?.startsWith("[") == true
+          if (isSynced) {
+            coroutineContext.cancelChildren()
+            return@coroutineScope result
+          } else {
+            receivedUnsynced.add(result)
+          }
+        }
+      }
+      val fallback = receivedUnsynced.firstOrNull()
+      if (fallback != null) {
+        Log.i("TunevyaLyrics", "Using unsynced lyrics from ${fallback.providerName}")
+        return@coroutineScope fallback
+      }
+      Log.w("TunevyaLyrics", "No lyrics found for '${mediaMetadata.title}'")
+      return@coroutineScope LyricsWithProvider(LYRICS_NOT_FOUND, "Unknown")
     }
   }
 

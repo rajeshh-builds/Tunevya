@@ -92,6 +92,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -295,14 +296,14 @@ fun BottomSheetPlayer(
   val (hidePlayerThumbnail, onHidePlayerThumbnailChange) =
     rememberPreference(HidePlayerThumbnailKey, false)
   val cropAlbumArt by rememberPreference(CropAlbumArtKey, false)
-  val showLyricsOnPlayer by rememberPreference(ShowLyricsOnPlayerKey, false)
+  val showLyricsOnPlayer by rememberPreference(ShowLyricsOnPlayerKey, true)
   val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
   val isLocalMedia = mediaMetadata?.id?.isLocalMediaId() == true
 
   val playerBackgroundPref by
     rememberEnumPreference(
       key = PlayerBackgroundStyleKey,
-      defaultValue = PlayerBackgroundStyle.GRADIENT
+      defaultValue = PlayerBackgroundStyle.GLOW_ANIMATED
     )
   val playerBackground = playerBackgroundPref
   val playerButtonsStyle by
@@ -757,7 +758,11 @@ fun BottomSheetPlayer(
         playerBackground == PlayerBackgroundStyle.APPLE_MUSIC ||
         playerBackground == PlayerBackgroundStyle.LIVE_MESH || playerBackground == PlayerBackgroundStyle.LIQUID_GLASS -> {
         when (playerButtonsStyle) {
-          PlayerButtonsStyle.DEFAULT -> Pair(Color.White, Color.Black)
+          PlayerButtonsStyle.DEFAULT ->
+            Pair(
+              echo.music.iad1tya.ui.theme.TunevyaEmeraldMint,
+              echo.music.iad1tya.ui.theme.TunevyaMidnightBlack
+            )
           PlayerButtonsStyle.PRIMARY ->
             Pair(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
           PlayerButtonsStyle.TERTIARY ->
@@ -2908,30 +2913,46 @@ fun InlineLyricsView(
   val database = LocalDatabase.current
   val coroutineScope = rememberCoroutineScope()
 
-  LaunchedEffect(mediaMetadata?.id, currentLyrics) {
-    if (mediaMetadata != null && currentLyrics == null) {
-      delay(500)
+  var retryNonce by remember(mediaMetadata?.id) { mutableIntStateOf(0) }
+  var isRetrying by remember(mediaMetadata?.id) { mutableStateOf(false) }
+
+  LaunchedEffect(mediaMetadata?.id, currentLyrics?.lyrics, retryNonce) {
+    val existingText = currentLyrics?.lyrics?.trim()
+    val needsFetch =
+      mediaMetadata != null &&
+        (existingText.isNullOrEmpty() || (retryNonce > 0 && existingText == LyricsEntity.LYRICS_NOT_FOUND))
+    if (needsFetch) {
+      isRetrying = true
+      delay(if (retryNonce > 0) 0L else 300L)
       coroutineScope.launch(Dispatchers.IO) {
         try {
-          val existing = database.lyrics(mediaMetadata.id).firstOrNull()
-          if (existing != null) return@launch
+          val meta = mediaMetadata ?: return@launch
+          val existing = database.lyrics(meta.id).firstOrNull()
+          if (retryNonce == 0 && existing != null && existing.lyrics.isNotBlank() && existing.lyrics != LyricsEntity.LYRICS_NOT_FOUND) {
+            isRetrying = false
+            return@launch
+          }
           val entryPoint =
             EntryPointAccessors.fromApplication(
               context.applicationContext,
               echo.music.iad1tya.di.LyricsHelperEntryPoint::class.java
             )
           val lyricsHelper = entryPoint.lyricsHelper()
-          val fetchedLyricsWithProvider = lyricsHelper.getLyrics(mediaMetadata)
+          val fetchedLyricsWithProvider = lyricsHelper.getLyrics(meta)
           database.query {
             upsert(
               LyricsEntity(
-                mediaMetadata.id,
-                fetchedLyricsWithProvider.lyrics ?: "",
+                meta.id,
+                fetchedLyricsWithProvider.lyrics ?: LyricsEntity.LYRICS_NOT_FOUND,
                 fetchedLyricsWithProvider.providerName
               )
             )
           }
-        } catch (e: Exception) {}
+        } catch (e: Exception) {
+          android.util.Log.e("TunevyaLyrics", "InlineLyricsView fetch failed: ${e.message}", e)
+        } finally {
+          isRetrying = false
+        }
       }
     }
   }
@@ -2941,16 +2962,30 @@ fun InlineLyricsView(
     contentAlignment = Alignment.Center
   ) {
     when {
-      lyrics == null -> {
-        ContainedLoadingIndicator()
+      isRetrying || lyrics == null -> {
+        echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(size = 52.dp)
       }
-      lyrics == LyricsEntity.LYRICS_NOT_FOUND -> {
-        Text(
-          text = stringResource(R.string.lyrics_not_found),
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-          textAlign = TextAlign.Center
-        )
+      lyrics.isEmpty() || lyrics == LyricsEntity.LYRICS_NOT_FOUND -> {
+        Column(
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+          Text(
+            text = stringResource(R.string.lyrics_not_found),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
+            textAlign = TextAlign.Center
+          )
+          androidx.compose.material3.OutlinedButton(
+            onClick = { retryNonce++ },
+            shape = RoundedCornerShape(999.dp)
+          ) {
+            Text(
+              text = "Retry Lyrics",
+              color = echo.music.iad1tya.ui.theme.TunevyaEmeraldMint
+            )
+          }
+        }
       }
       else -> {
         val lyricsContent: @Composable () -> Unit = {

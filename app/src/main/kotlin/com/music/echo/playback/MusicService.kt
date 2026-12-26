@@ -842,8 +842,8 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                 it[ShowLyricsKey]
               } catch (e: Exception) {
                 null
-              }) ?: false
-            val dataSaver = it[echo.music.iad1tya.constants.DataSaverEnabledKey] ?: true
+              }) ?: true
+            val dataSaver = it[echo.music.iad1tya.constants.DataSaverEnabledKey] ?: false
             if (dataSaver) false else showLyrics
           }
           .distinctUntilChanged(),
@@ -851,18 +851,22 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         mediaMetadata to showLyrics
       }
       .collectLatest(scope) { (mediaMetadata, showLyrics) ->
-        if (
-          showLyrics && mediaMetadata != null && database.lyrics(mediaMetadata.id).first() == null
-        ) {
-          val lyricsWithProvider = lyricsHelper.getLyrics(mediaMetadata)
-          database.query {
-            upsert(
-              LyricsEntity(
-                id = mediaMetadata.id,
-                lyrics = lyricsWithProvider.lyrics ?: "",
-                provider = lyricsWithProvider.providerName,
-              ),
-            )
+        if (showLyrics && mediaMetadata != null) {
+          val cached = database.lyrics(mediaMetadata.id).first()
+          if (cached == null || cached.lyrics.isBlank() || cached.lyrics == LyricsEntity.LYRICS_NOT_FOUND) {
+            val lyricsWithProvider = lyricsHelper.getLyrics(mediaMetadata)
+            val fetched = lyricsWithProvider.lyrics
+            if (!fetched.isNullOrBlank() && fetched != LyricsEntity.LYRICS_NOT_FOUND) {
+              database.query {
+                upsert(
+                  LyricsEntity(
+                    id = mediaMetadata.id,
+                    lyrics = fetched,
+                    provider = lyricsWithProvider.providerName,
+                  ),
+                )
+              }
+            }
           }
         }
       }

@@ -222,3 +222,15 @@
 -keep class com.google.android.gms.tasks.** { *; }
 -dontwarn com.google.firebase.**
 -dontwarn com.google.android.gms.auth.**
+
+# Keep all lyrics providers, BetterLyrics @Serializable models, Room entities, Gson & Retrofit
+-keep class echo.music.iad1tya.betterlyrics.** { *; }
+-keep class echo.music.iad1tya.lyrics.** { *; }
+-keep class echo.music.iad1tya.db.entities.** { *; }
+-keep class com.google.gson.** { *; }
+-keepclassmembers,allowobfuscation class * {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+-keep class retrofit2.** { *; }
+-dontwarn retrofit2.**
+-keepattributes RuntimeVisibleAnnotations,AnnotationDefault,Signature

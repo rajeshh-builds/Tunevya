@@ -65,17 +65,20 @@ fun PlayerSyncedLyricsView(
             )
           val lyricsHelper = entryPoint.lyricsHelper()
           val fetchedLyricsWithProvider = lyricsHelper.getLyrics(mediaMetadata)
-          database.query {
-            upsert(
-              LyricsEntity(
-                mediaMetadata.id,
-                fetchedLyricsWithProvider.lyrics ?: "",
-                fetchedLyricsWithProvider.providerName
+          val text = fetchedLyricsWithProvider.lyrics
+          if (!text.isNullOrBlank() && text != LyricsEntity.LYRICS_NOT_FOUND) {
+            database.query {
+              upsert(
+                LyricsEntity(
+                  mediaMetadata.id,
+                  text,
+                  fetchedLyricsWithProvider.providerName
+                )
               )
-            )
+            }
           }
         } catch (e: Exception) {
-          // Ignore failures
+          android.util.Log.e("TunevyaLyrics", "PlayerSyncedLyricsView fetch failed: ${e.message}", e)
         }
       }
     }
