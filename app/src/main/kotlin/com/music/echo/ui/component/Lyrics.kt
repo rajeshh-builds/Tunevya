@@ -691,11 +691,7 @@ fun Lyrics(
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-              androidx.compose.material3.CircularProgressIndicator(
-                modifier = Modifier.size(16.dp),
-                strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-              )
+              echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(16.dp), size = 16.dp)
               Text(
                 text =
                   if (status.logs.isNotEmpty()) status.logs.last()

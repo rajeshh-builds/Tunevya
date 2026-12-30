@@ -1733,10 +1733,7 @@ object Icon {
         )
       STATE_QUEUED,
       STATE_DOWNLOADING ->
-        CircularProgressIndicator(
-          strokeWidth = 2.dp,
-          modifier = Modifier.size(16.dp).padding(end = 2.dp)
-        )
+        echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(16.dp).padding(end = 2.dp), size = 16.dp)
       else -> {}
     }
   }

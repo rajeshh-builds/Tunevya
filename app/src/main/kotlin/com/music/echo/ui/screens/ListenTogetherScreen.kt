@@ -473,11 +473,7 @@ fun ListenTogetherScreen(navController: NavController, showTopBar: Boolean = fal
             Text(stringResource(R.string.disconnect))
           }
         } else {
-          CircularProgressIndicator(
-            modifier = Modifier.padding(end = 16.dp).size(20.dp),
-            strokeWidth = 2.dp,
-            color = MaterialTheme.colorScheme.onSurface
-          )
+          echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.padding(end = 16.dp).size(20.dp), size = 20.dp)
         }
       }
     )
@@ -1180,11 +1176,7 @@ private fun JoinCreateRoomSection(
             horizontalArrangement = Arrangement.Center,
             modifier = Modifier.fillMaxWidth().padding(16.dp)
           ) {
-            CircularProgressIndicator(
-              modifier = Modifier.size(20.dp),
-              strokeWidth = 2.dp,
-              color = MaterialTheme.colorScheme.onSurface
-            )
+            echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(20.dp), size = 20.dp)
             Spacer(modifier = Modifier.width(12.dp))
             Text(
               text = waitingForApprovalText,

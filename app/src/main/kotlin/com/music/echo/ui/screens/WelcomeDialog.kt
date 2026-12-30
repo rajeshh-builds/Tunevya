@@ -113,13 +113,13 @@ private fun WelcomeAppCard() {
       )
       Spacer(Modifier.height(4.dp))
       Text(
-        text = "MyTunes",
+        text = "Tunevya",
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurface,
       )
       Text(
-        text = "Crafted for Rajesh • Aura Edition",
+        text = "Every beat finds you. • Emerald Rhythm",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontWeight = FontWeight.Medium,

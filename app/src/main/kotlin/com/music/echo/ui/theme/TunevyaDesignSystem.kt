@@ -206,30 +206,36 @@ fun TunevyaSkeleton(
 fun TunevyaLoadingIndicator(
   modifier: Modifier = Modifier,
   size: Dp = 56.dp,
+  showLogo: Boolean = size >= 18.dp,
 ) {
+  val strokeWidth = (size.value * 0.085f).coerceIn(1.5f, 3.5f).dp
   val infinite = rememberInfiniteTransition(label = "TunevyaLogoLoader")
-  val pulse =
-    infinite.animateFloat(
-      initialValue = 0.90f,
-      targetValue = 1.06f,
-      animationSpec =
-        infiniteRepeatable(
-          animation = tween(850, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-          repeatMode = RepeatMode.Reverse,
-        ),
-      label = "logoPulse",
-    )
   val rotation =
     infinite.animateFloat(
       initialValue = 0f,
       targetValue = 360f,
       animationSpec =
         infiniteRepeatable(
-          animation = tween(1300, easing = androidx.compose.animation.core.LinearEasing),
+          animation = tween(1200, easing = androidx.compose.animation.core.LinearEasing),
           repeatMode = RepeatMode.Restart,
         ),
       label = "haloRotate",
     )
+  val pulseState =
+    if (showLogo) {
+      infinite.animateFloat(
+        initialValue = 0.90f,
+        targetValue = 1.06f,
+        animationSpec =
+          infiniteRepeatable(
+            animation = tween(850, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+          ),
+        label = "logoPulse",
+      )
+    } else {
+      null
+    }
   Box(contentAlignment = Alignment.Center, modifier = modifier.size(size)) {
     androidx.compose.foundation.Canvas(
       modifier =
@@ -253,20 +259,53 @@ fun TunevyaLoadingIndicator(
         useCenter = false,
         style =
           androidx.compose.ui.graphics.drawscope.Stroke(
-            width = 3.dp.toPx(),
+            width = strokeWidth.toPx(),
             cap = androidx.compose.ui.graphics.StrokeCap.Round,
           ),
       )
     }
-    Image(
-      painter = painterResource(echo.music.iad1tya.R.drawable.ic_tunevya_logo),
-      contentDescription = "Loading",
+    if (showLogo && pulseState != null) {
+      Image(
+        painter = painterResource(echo.music.iad1tya.R.drawable.ic_tunevya_logo),
+        contentDescription = "Loading",
+        modifier =
+          Modifier.size(size * 0.56f).graphicsLayer {
+            val s = pulseState.value
+            scaleX = s
+            scaleY = s
+          },
+      )
+    }
+  }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun TunevyaPullToRefreshIndicator(
+  state: androidx.compose.material3.pulltorefresh.PullToRefreshState,
+  isRefreshing: Boolean,
+  modifier: Modifier = Modifier,
+) {
+  val fraction = if (isRefreshing) 1f else state.distanceFraction.coerceIn(0f, 1f)
+  if (isRefreshing || fraction > 0.05f) {
+    Box(
+      contentAlignment = Alignment.Center,
       modifier =
-        Modifier.size(size * 0.56f).graphicsLayer {
-          scaleX = pulse.value
-          scaleY = pulse.value
-        },
-    )
+        modifier
+          .padding(top = 12.dp)
+          .graphicsLayer {
+            translationY = (fraction * 32.dp.toPx()) - 16.dp.toPx()
+            alpha = fraction
+            scaleX = 0.72f + (0.28f * fraction)
+            scaleY = 0.72f + (0.28f * fraction)
+          }
+          .size(48.dp)
+          .clip(CircleShape)
+          .background(TunevyaMidnightBlack.copy(alpha = 0.88f))
+          .border(1.dp, TunevyaEmeraldMint.copy(alpha = 0.35f), CircleShape),
+    ) {
+      TunevyaLoadingIndicator(size = 34.dp)
+    }
   }
 }
 

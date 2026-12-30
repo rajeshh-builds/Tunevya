@@ -280,11 +280,7 @@ fun LibraryMixScreen(
     isRefreshing = isRefreshing,
     onRefresh = viewModel::refresh,
     indicator = {
-      PullToRefreshDefaults.LoadingIndicator(
-        state = pullRefreshState,
-        isRefreshing = isRefreshing,
-        modifier = Modifier.align(Alignment.TopCenter),
-      )
+      echo.music.iad1tya.ui.theme.TunevyaPullToRefreshIndicator(state = pullRefreshState, isRefreshing = isRefreshing, modifier = Modifier.align(Alignment.TopCenter))
     }
   ) {
     when (viewType) {

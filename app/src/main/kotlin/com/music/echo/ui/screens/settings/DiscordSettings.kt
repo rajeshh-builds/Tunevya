@@ -453,9 +453,7 @@ fun DiscordSettings(
               isEnabled = discordRPC && isLoggedIn,
               trailingContent = {
                 if (isRefreshing) {
-                  CircularWavyProgressIndicator(
-                    modifier = Modifier.size(28.dp),
-                  )
+                  echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(28.dp), size = 28.dp)
                 } else {
                   OutlinedButton(
                     enabled = discordRPC && isLoggedIn,
@@ -875,10 +873,7 @@ private fun DiscordAccountGroupCard(
             verticalAlignment = Alignment.CenterVertically,
           ) {
             if (authorizationUiMode == DiscordAuthorizationUiMode.Waiting) {
-              CircularWavyProgressIndicator(
-                modifier = Modifier.size(24.dp),
-                color = sessionContentColor,
-              )
+              echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(24.dp), size = 24.dp)
             } else {
               Icon(
                 painter =

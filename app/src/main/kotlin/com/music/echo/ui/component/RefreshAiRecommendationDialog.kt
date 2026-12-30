@@ -70,10 +70,7 @@ fun RefreshAiRecommendationDialog(onDismiss: () -> Unit) {
         )
 
         if (isGenerating) {
-          CircularProgressIndicator(
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(top = 16.dp)
-          )
+          echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.padding(top = 16.dp), size = 40.dp)
           Text(
             text = generationLog,
             style = MaterialTheme.typography.bodyMedium,

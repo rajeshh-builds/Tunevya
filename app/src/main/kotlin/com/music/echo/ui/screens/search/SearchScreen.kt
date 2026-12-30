@@ -455,7 +455,7 @@ fun ExploreTabContent(
           modifier = Modifier.fillMaxWidth().height(200.dp),
           contentAlignment = Alignment.Center
         ) {
-          CircularWavyProgressIndicator()
+          echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(size = 44.dp)
         }
       }
     }
@@ -486,7 +486,7 @@ fun AlbumsTabContent(
 
   if (newReleaseAlbums == null) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-      CircularWavyProgressIndicator()
+      echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(size = 44.dp)
     }
   } else {
     LazyVerticalGrid(

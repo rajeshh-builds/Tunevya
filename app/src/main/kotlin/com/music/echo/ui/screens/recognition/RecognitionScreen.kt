@@ -368,11 +368,7 @@ private fun ProcessingState() {
     verticalArrangement = Arrangement.spacedBy(32.dp)
   ) {
     Box(modifier = Modifier.size(120.dp), contentAlignment = Alignment.Center) {
-      androidx.compose.material3.CircularProgressIndicator(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.onSurface,
-        strokeWidth = 6.dp
-      )
+      echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(size = 120.dp, showLogo = false)
 
       Box(
         modifier =

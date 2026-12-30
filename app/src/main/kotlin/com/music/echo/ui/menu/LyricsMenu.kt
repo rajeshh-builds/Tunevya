@@ -344,7 +344,7 @@ fun LyricsMenu(
             contentAlignment = Alignment.Center,
             modifier = Modifier.fillMaxWidth(),
           ) {
-            CircularWavyProgressIndicator()
+            echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(size = 44.dp)
           }
         }
       }

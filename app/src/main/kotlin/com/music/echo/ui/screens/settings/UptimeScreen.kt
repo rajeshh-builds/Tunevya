@@ -260,11 +260,7 @@ fun ServiceStatusCard(service: ServiceStatus) {
             label = "statusIcon"
           ) { status ->
             if (status == ServiceStatus.Status.CHECKING) {
-              CircularProgressIndicator(
-                modifier = Modifier.size(16.dp),
-                color = statusColor,
-                strokeWidth = 2.dp
-              )
+              echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(16.dp), size = 16.dp)
             } else {
               Icon(
                 painter =

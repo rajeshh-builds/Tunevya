@@ -164,10 +164,12 @@ fun UpdateScreen(navController: NavHostController) {
             val filePath = workInfo.outputData.getString("file_path")
             if (filePath != null) {
               downloadedFile = File(filePath)
+              Log.i("TunevyaUpdater", "Update download completed: $filePath")
             }
           }
           WorkInfo.State.FAILED -> {
             isDownloading = false
+            Log.e("TunevyaUpdater", "Update download failed: ${workInfo.outputData}")
             scope.launch {
               snackbarHostState.showSnackbar(resources.getString(R.string.download_failed))
             }
@@ -175,6 +177,7 @@ fun UpdateScreen(navController: NavHostController) {
           WorkInfo.State.CANCELLED -> {
             isDownloading = false
             downloadProgress = 0f
+            Log.w("TunevyaUpdater", "Update download cancelled")
           }
           else -> {}
         }
@@ -235,6 +238,85 @@ fun UpdateScreen(navController: NavHostController) {
     }
   }
 
+  fun openInBrowser(url: String) {
+    runCatching {
+      val intent =
+        Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+      ContextCompat.startActivity(context, intent, null)
+    }.onFailure { e ->
+      Log.e("TunevyaUpdater", "Failed to open browser URL: ${e.message}", e)
+      scope.launch { snackbarHostState.showSnackbar("Unable to open browser link.") }
+    }
+  }
+
+  fun launchApkInstaller(file: File, fallbackUrl: String) {
+    if (!file.exists() || file.length() == 0L) {
+      isDownloadComplete = false
+      downloadedFile = null
+      downloadProgress = 0f
+      scope.launch { snackbarHostState.showSnackbar("Downloaded file missing. Please download again.") }
+      return
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      var permissionCheckFailed = false
+      val canInstall =
+        try {
+          context.packageManager.canRequestPackageInstalls()
+        } catch (e: SecurityException) {
+          permissionCheckFailed = true
+          Log.w("TunevyaUpdater", "canRequestPackageInstalls blocked: ${e.message}")
+          false
+        }
+      if (permissionCheckFailed) {
+        scope.launch {
+          snackbarHostState.showSnackbar("Opening browser to install update safely…")
+        }
+        openInBrowser(fallbackUrl)
+        return
+      }
+      if (!canInstall) {
+        scope.launch {
+          snackbarHostState.showSnackbar("Allow 'Install unknown apps' for Tunevya, then tap Install.")
+        }
+        runCatching {
+          val intent =
+            Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+              data = Uri.parse("package:${context.packageName}")
+              addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+          context.startActivity(intent)
+        }.onFailure { e ->
+          Log.w("TunevyaUpdater", "Could not open unknown app sources settings: ${e.message}")
+          openInBrowser(fallbackUrl)
+        }
+        return
+      }
+    }
+    runCatching {
+      val uri =
+        FileProvider.getUriForFile(
+          context,
+          "${context.packageName}.FileProvider",
+          file,
+        )
+      val installIntent =
+        Intent(Intent.ACTION_VIEW).apply {
+          setDataAndType(uri, "application/vnd.android.package-archive")
+          addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+      ContextCompat.startActivity(context, installIntent, null)
+    }.onFailure { e ->
+      Log.e("TunevyaUpdater", "Failed to launch APK installer: ${e.message}", e)
+      scope.launch {
+        snackbarHostState.showSnackbar("Installer unavailable on this device. Opening browser…")
+      }
+      openInBrowser(fallbackUrl)
+    }
+  }
+
   val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
   Scaffold(
@@ -286,10 +368,28 @@ fun UpdateScreen(navController: NavHostController) {
           horizontalAlignment = Alignment.CenterHorizontally
         ) {
           when (val currentStatus = status) {
+            is EchoUpdateStatus.Error -> {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+              ) {
+                AnimatedActionButton(
+                  text = "Open Releases",
+                  onClick = { openInBrowser("https://github.com/rajeshh-builds/Tunevya/releases/latest") },
+                  isOutlined = true,
+                  modifier = Modifier.weight(1f)
+                )
+                AnimatedActionButton(
+                  text = stringResource(R.string.check_for_update),
+                  onClick = { triggerUpdateCheck() },
+                  enabled = !isDownloading,
+                  modifier = Modifier.weight(1f)
+                )
+              }
+            }
             is EchoUpdateStatus.Idle,
             is EchoUpdateStatus.Checking,
-            is EchoUpdateStatus.NoUpdate,
-            is EchoUpdateStatus.Error -> {
+            is EchoUpdateStatus.NoUpdate -> {
               AnimatedActionButton(
                 text = stringResource(R.string.check_for_update),
                 onClick = { triggerUpdateCheck() },
@@ -298,101 +398,80 @@ fun UpdateScreen(navController: NavHostController) {
               )
             }
             is EchoUpdateStatus.Available -> {
-              Row(
+              val urlToDownload =
+                currentStatus.apkUrl
+                  ?: "https://github.com/rajeshh-builds/Tunevya/releases/download/${currentStatus.version}/Tunevya-${currentStatus.version}-arm64.apk"
+              Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
               ) {
-                AnimatedActionButton(
-                  text = stringResource(R.string.later),
-                  onClick = { navController.navigateUp() },
-                  modifier = Modifier.weight(1f),
-                  isOutlined = true,
-                  enabled = !isDownloading
-                )
-                AnimatedActionButton(
-                  text =
-                    if (isDownloading) "${(downloadProgress * 100).toInt()}%"
-                    else if (isDownloadComplete) stringResource(R.string.install)
-                    else stringResource(R.string.update_available),
-                  onClick = {
-                    if (isDownloadComplete) {
-                      val file = downloadedFile
-                      if (file == null || !file.exists()) {
-                        isDownloadComplete = false
-                        downloadedFile = null
-                        downloadProgress = 0f
-                        return@AnimatedActionButton
-                      }
-                      file.let { f ->
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                          val canInstall =
-                            try {
-                              context.packageManager.canRequestPackageInstalls()
-                            } catch (e: SecurityException) {
-                              Log.w("UpdateInstall", "canRequestPackageInstalls blocked: ${e.message}")
-                              false
-                            }
-                          if (!canInstall) {
-                            runCatching {
-                              val intent =
-                                Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
-                                  .apply { data = Uri.parse("package:${context.packageName}") }
-                              context.startActivity(intent)
-                            }
-                            return@let
-                          }
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                  AnimatedActionButton(
+                    text = stringResource(R.string.later),
+                    onClick = { navController.navigateUp() },
+                    modifier = Modifier.weight(1f),
+                    isOutlined = true,
+                    enabled = !isDownloading
+                  )
+                  AnimatedActionButton(
+                    text =
+                      if (isDownloading) "${(downloadProgress * 100).toInt()}%"
+                      else if (isDownloadComplete) stringResource(R.string.install)
+                      else stringResource(R.string.update_available),
+                    onClick = {
+                      if (isDownloadComplete) {
+                        val file = downloadedFile
+                        if (file == null) {
+                          isDownloadComplete = false
+                          downloadProgress = 0f
+                          return@AnimatedActionButton
                         }
-                        val uri =
-                          FileProvider.getUriForFile(
-                            context,
-                            "${context.packageName}.FileProvider",
-                            file
-                          )
-                        val installIntent =
-                          Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(uri, "application/vnd.android.package-archive")
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                          }
-                        ContextCompat.startActivity(context, installIntent, null)
-                      }
-                    } else {
-                      val urlToDownload =
-                        currentStatus.apkUrl
-                          ?: "https://github.com/rajeshh-builds/Tunevya/releases/download/${currentStatus.version}/Tunevya-${currentStatus.version}-arm64.apk"
+                        launchApkInstaller(file = file, fallbackUrl = urlToDownload)
+                      } else {
+                        val constraints =
+                          Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
-                      val constraints =
-                        Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
-
-                      val downloadRequest =
-                        OneTimeWorkRequestBuilder<UpdateDownloadWorker>()
-                          .setInputData(
-                            workDataOf(
-                              "apk_url" to urlToDownload,
-                              "version" to currentStatus.version,
-                              "file_size" to currentStatus.size
+                        val downloadRequest =
+                          OneTimeWorkRequestBuilder<UpdateDownloadWorker>()
+                            .setInputData(
+                              workDataOf(
+                                "apk_url" to urlToDownload,
+                                "version" to currentStatus.version,
+                                "file_size" to currentStatus.size
+                              )
                             )
+                            .setConstraints(constraints)
+                            .setBackoffCriteria(
+                              BackoffPolicy.EXPONENTIAL,
+                              10,
+                              java.util.concurrent.TimeUnit.SECONDS
+                            )
+                            .addTag("update_download")
+                            .build()
+                        WorkManager.getInstance(context)
+                          .enqueueUniqueWork(
+                            "update_download",
+                            ExistingWorkPolicy.REPLACE,
+                            downloadRequest
                           )
-                          .setConstraints(constraints)
-                          .setBackoffCriteria(
-                            BackoffPolicy.EXPONENTIAL,
-                            10,
-                            java.util.concurrent.TimeUnit.SECONDS
-                          )
-                          .addTag("update_download")
-                          .build()
-                      WorkManager.getInstance(context)
-                        .enqueueUniqueWork(
-                          "update_download",
-                          ExistingWorkPolicy.REPLACE,
-                          downloadRequest
-                        )
-                      isDownloading = true
-                    }
-                  },
-                  modifier = Modifier.weight(1f),
-                  enabled = !isDownloading || isDownloadComplete
-                )
+                        isDownloading = true
+                      }
+                    },
+                    modifier = Modifier.weight(1f),
+                    enabled = !isDownloading || isDownloadComplete
+                  )
+                }
+                TextButton(onClick = { openInBrowser(urlToDownload) }) {
+                  Text(
+                    text = "Download directly in browser",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                  )
+                }
               }
             }
           }
@@ -423,9 +502,7 @@ fun UpdateScreen(navController: NavHostController) {
           Box(modifier = contentModifier, contentAlignment = Alignment.Center) {
             when (val currentStatus = status) {
               is EchoUpdateStatus.Checking -> {
-                androidx.compose.material3.ContainedLoadingIndicator(
-                  modifier = Modifier.size(64.dp)
-                )
+                echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(64.dp), size = 64.dp)
               }
               is EchoUpdateStatus.NoUpdate -> {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {

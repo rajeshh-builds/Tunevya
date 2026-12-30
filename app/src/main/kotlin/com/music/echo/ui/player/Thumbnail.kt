@@ -2,9 +2,12 @@ package echo.music.iad1tya.ui.player
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -12,6 +15,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +34,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -50,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -249,6 +255,8 @@ fun Thumbnail(
   isPlayerExpanded: () -> Boolean = { true },
   isLandscape: Boolean = false,
   isListenTogetherGuest: Boolean = false,
+  onCollapse: (() -> Unit)? = null,
+  onMoreClick: (() -> Unit)? = null,
 ) {
   val playerConnection = LocalPlayerConnection.current ?: return
   val context = LocalContext.current
@@ -387,7 +395,9 @@ fun Thumbnail(
           ThumbnailHeader(
             queueTitle = queueTitle,
             albumTitle = mediaMetadata?.album?.title,
-            textColor = textBackgroundColor
+            textColor = textBackgroundColor,
+            onCollapse = onCollapse,
+            onMoreClick = onMoreClick,
           )
         }
 
@@ -482,33 +492,54 @@ private fun ThumbnailHeader(
   queueTitle: String?,
   albumTitle: String?,
   textColor: Color,
+  onCollapse: (() -> Unit)? = null,
+  onMoreClick: (() -> Unit)? = null,
   modifier: Modifier = Modifier
 ) {
   val listenTogetherManager = LocalListenTogetherManager.current
   val listenTogetherRoleState = listenTogetherManager?.role?.collectAsState(initial = RoomRole.NONE)
-  val isListenTogetherGuest by
-    listenTogetherManager?.guestPlaybackRestricted?.collectAsState(initial = false)
-      ?: remember { mutableStateOf(false) }
-  Box(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-    Column(
-      horizontalAlignment = Alignment.CenterHorizontally,
-      modifier = Modifier.align(Alignment.Center).padding(horizontal = 48.dp)
-    ) {
-      if (listenTogetherRoleState?.value != RoomRole.NONE) {
-        Text(
-          text =
-            if (listenTogetherRoleState?.value == RoomRole.HOST) "Hosting Listen Together"
-            else "Listening Together",
-          style = MaterialTheme.typography.titleMedium,
-          color = textColor
-        )
-      } else {
-        Text(
-          text = stringResource(R.string.now_playing),
-          style = MaterialTheme.typography.titleMedium,
-          color = textColor
+  Box(
+    modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
+  ) {
+    if (onCollapse != null) {
+      Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+          Modifier.align(Alignment.CenterStart)
+            .size(44.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onCollapse),
+      ) {
+        Icon(
+          painter = painterResource(R.drawable.expand_more),
+          contentDescription = "Collapse player",
+          tint = textColor.copy(alpha = 0.9f),
+          modifier = Modifier.size(28.dp),
         )
       }
+    }
+
+    Column(
+      horizontalAlignment = Alignment.CenterHorizontally,
+      modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp)
+    ) {
+      Text(
+        text =
+          if (listenTogetherRoleState?.value != RoomRole.NONE) {
+            if (listenTogetherRoleState?.value == RoomRole.HOST) "HOSTING LISTEN TOGETHER"
+            else "LISTENING TOGETHER"
+          } else {
+            stringResource(R.string.now_playing).uppercase()
+          },
+        style =
+          MaterialTheme.typography.labelSmall.copy(
+            fontSize = 10.sp,
+            letterSpacing = 1.6.sp,
+            fontWeight = FontWeight.SemiBold,
+          ),
+        color = textColor.copy(alpha = 0.62f),
+        maxLines = 1,
+      )
       val playingFrom = albumTitle ?: queueTitle
       androidx.compose.animation.AnimatedContent(
         targetState = playingFrom,
@@ -518,15 +549,33 @@ private fun ThumbnailHeader(
         label = "NowPlayingAnimation"
       ) { text ->
         if (!text.isNullOrBlank()) {
-          Spacer(modifier = Modifier.height(4.dp))
+          Spacer(modifier = Modifier.height(2.dp))
           Text(
             text = text,
-            style = MaterialTheme.typography.titleMedium,
-            color = textColor.copy(alpha = 0.8f),
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            color = textColor.copy(alpha = 0.94f),
             maxLines = 1,
             modifier = Modifier.basicMarquee()
           )
         }
+      }
+    }
+
+    if (onMoreClick != null) {
+      Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+          Modifier.align(Alignment.CenterEnd)
+            .size(44.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onMoreClick),
+      ) {
+        Icon(
+          painter = painterResource(R.drawable.more_horiz),
+          contentDescription = "More options",
+          tint = textColor.copy(alpha = 0.9f),
+          modifier = Modifier.size(24.dp),
+        )
       }
     }
   }
@@ -572,6 +621,19 @@ private fun ThumbnailItem(
   val canvasThumbnailAnimation by
     rememberPreference(CanvasThumbnailAnimationKey, defaultValue = false)
 
+  val playScale by
+    animateFloatAsState(
+      targetValue = if (isPlaying && isCurrentItem) 1f else 0.93f,
+      animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
+      label = "thumbnailPlayScale",
+    )
+  val artShape =
+    if (rotatingThumbnail) {
+      MaterialShapes.Clover8Leaf.toShape()
+    } else {
+      RoundedCornerShape(22.dp)
+    }
+
   Box(
     modifier =
       modifier
@@ -587,17 +649,20 @@ private fun ThumbnailItem(
           val layoutInfo = lazyGridState.layoutInfo
           val itemKey = item.mediaId.ifEmpty { "unknown_${item.hashCode()}" }
           val visibleItem = layoutInfo.visibleItemsInfo.find { it.key == itemKey }
+          var carouselScale = 1f
+          var carouselAlpha = 1f
           if (visibleItem != null) {
             val center = layoutInfo.viewportEndOffset / 2f
             val itemCenter = visibleItem.offset.x + (visibleItem.size.width / 2f)
             val distance = kotlin.math.abs(itemCenter - center)
             val fraction = (distance / visibleItem.size.width.toFloat()).coerceIn(0f, 1f)
 
-            val targetScale = androidx.compose.ui.util.lerp(1f, 0.85f, fraction)
-            scaleX = targetScale
-            scaleY = targetScale
-            alpha = androidx.compose.ui.util.lerp(1f, 0.3f, fraction)
+            carouselScale = androidx.compose.ui.util.lerp(1f, 0.86f, fraction)
+            carouselAlpha = androidx.compose.ui.util.lerp(1f, 0.35f, fraction)
           }
+          scaleX = carouselScale * playScale
+          scaleY = carouselScale * playScale
+          alpha = carouselAlpha
         }
         .pointerInput(Unit) {
           detectTapGestures(
@@ -641,14 +706,14 @@ private fun ThumbnailItem(
     Box(
       modifier =
         Modifier.size(dimensions.thumbnailSize)
-          .graphicsLayer { rotationZ = rotation }
-          .clip(
-            if (rotatingThumbnail) {
-              MaterialShapes.Clover8Leaf.toShape()
-            } else {
-              RoundedCornerShape(dimensions.cornerRadius)
-            }
+          .shadow(
+            elevation = if (isPlaying && isCurrentItem) 22.dp else 10.dp,
+            shape = artShape,
+            ambientColor = Color.Black.copy(alpha = 0.65f),
+            spotColor = Color.Black.copy(alpha = 0.65f),
           )
+          .graphicsLayer { rotationZ = rotation }
+          .clip(artShape)
           .graphicsLayer { rotationZ = -rotation }
     ) {
       if (hidePlayerThumbnail) {

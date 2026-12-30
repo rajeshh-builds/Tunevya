@@ -759,11 +759,7 @@ private fun AccountSetupSlideView(
         .height(48.dp)
     ) {
       if (isLoading) {
-        CircularProgressIndicator(
-          color = Color.Black,
-          strokeWidth = 2.dp,
-          modifier = Modifier.size(20.dp)
-        )
+        echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(20.dp), size = 20.dp)
       } else {
         Text(
           text = if (selectedTab == 0) "Sign In" else "Create Free Account",

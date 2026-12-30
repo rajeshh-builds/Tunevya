@@ -97,6 +97,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboard
@@ -322,50 +323,36 @@ fun Queue(
     background = { Box(Modifier.fillMaxSize().background(Color.Unspecified)) },
     collapsedContent = {
       if (useNewPlayerDesign) {
-
         Row(
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          horizontalArrangement = Arrangement.SpaceBetween,
           verticalAlignment = Alignment.CenterVertically,
           modifier =
             Modifier.fillMaxWidth()
-              .padding(horizontal = 30.dp, vertical = 12.dp)
+              .padding(horizontal = 24.dp, vertical = 10.dp)
               .windowInsetsPadding(
                 WindowInsets.systemBars.only(
                   WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
                 ),
               ),
         ) {
-          val buttonSize = 42.dp
-          val iconSize = 24.dp
-          val queueShape =
-            RoundedCornerShape(
-              topStart = 50.dp,
-              bottomStart = 50.dp,
-              topEnd = 3.dp,
-              bottomEnd = 3.dp
-            )
-          val middleShape = RoundedCornerShape(3.dp)
-          val repeatShape =
-            RoundedCornerShape(
-              topStart = 3.dp,
-              bottomStart = 3.dp,
-              topEnd = 50.dp,
-              bottomEnd = 50.dp
-            )
-
+          // Audio Output / Bluetooth Device
           PlayerQueueButton(
-            icon = R.drawable.queue_music,
-            onClick = { state.expandSoft() },
-            isActive = false,
-            shape = queueShape,
-            modifier = Modifier.size(buttonSize),
+            icon =
+              if (isBluetoothConnected) R.drawable.headset_applemusic
+              else R.drawable.speaker_apple,
+            onClick = { showAudioDeviceBottomSheet = true },
+            isActive = isBluetoothConnected,
+            shape = RoundedCornerShape(999.dp),
+            modifier = Modifier.size(44.dp),
             textButtonColor = textButtonColor,
             iconButtonColor = iconButtonColor,
-            iconSize = iconSize,
+            iconSize = 22.dp,
             textBackgroundColor = TextBackgroundColor,
-            playerBackground = playerBackground
+            playerBackground = playerBackground,
+            contentDescription = "Audio output",
           )
 
+          // Sleep Timer (expands smoothly with countdown when active)
           PlayerQueueButton(
             icon = R.drawable.bedtime,
             onClick = {
@@ -377,104 +364,87 @@ fun Queue(
             },
             isActive = sleepTimerEnabled,
             enabled = !isListenTogetherGuest,
-            shape = middleShape,
-            modifier = Modifier.size(buttonSize),
+            shape = RoundedCornerShape(999.dp),
+            modifier =
+              if (sleepTimerEnabled) Modifier.height(40.dp).width(78.dp) else Modifier.size(44.dp),
             textButtonColor = textButtonColor,
             iconButtonColor = iconButtonColor,
             text = if (sleepTimerEnabled) makeTimeString(sleepTimerTimeLeft) else null,
-            iconSize = iconSize,
+            iconSize = 21.dp,
             textBackgroundColor = TextBackgroundColor,
-            playerBackground = playerBackground
+            playerBackground = playerBackground,
+            contentDescription = "Sleep timer",
           )
 
-          PlayerQueueButton(
-            icon = R.drawable.lyrics,
-            onClick = { onToggleLyrics() },
-            isActive = showInlineLyrics,
-            shape = middleShape,
-            modifier = Modifier.size(buttonSize),
-            textButtonColor = textButtonColor,
-            iconButtonColor = iconButtonColor,
-            iconSize = iconSize,
-            textBackgroundColor = TextBackgroundColor,
-            playerBackground = playerBackground
-          )
+          // Lyrics Toggle (sleek emerald pill when active)
+          Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+              Modifier.height(40.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(
+                  if (showInlineLyrics) textButtonColor.copy(alpha = 0.22f)
+                  else Color.White.copy(alpha = 0.08f)
+                )
+                .border(
+                  width = 1.dp,
+                  color =
+                    if (showInlineLyrics) textButtonColor.copy(alpha = 0.72f)
+                    else Color.White.copy(alpha = 0.10f),
+                  shape = RoundedCornerShape(999.dp),
+                )
+                .clickable { onToggleLyrics() }
+                .padding(horizontal = 16.dp),
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              Icon(
+                painter = painterResource(id = R.drawable.lyrics),
+                contentDescription = "Lyrics",
+                modifier = Modifier.size(18.dp),
+                tint = if (showInlineLyrics) textButtonColor else TextBackgroundColor.copy(alpha = 0.88f),
+              )
+              Text(
+                text = "Lyrics",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = if (showInlineLyrics) textButtonColor else TextBackgroundColor.copy(alpha = 0.88f),
+                maxLines = 1,
+              )
+            }
+          }
 
           if (showCommentButton) {
             PlayerQueueButton(
               icon = R.drawable.chat_msg,
               onClick = { showCommentSheet = true },
               isActive = showCommentSheet,
-              shape = middleShape,
-              modifier = Modifier.size(buttonSize),
+              shape = RoundedCornerShape(999.dp),
+              modifier = Modifier.size(44.dp),
               textButtonColor = textButtonColor,
               iconButtonColor = iconButtonColor,
-              iconSize = iconSize,
+              iconSize = 21.dp,
               textBackgroundColor = TextBackgroundColor,
-              playerBackground = playerBackground
+              playerBackground = playerBackground,
+              contentDescription = "Comments",
             )
           }
 
-          val shuffleModeEnabledInside by playerConnection.shuffleModeEnabled.collectAsState()
+          // Queue
           PlayerQueueButton(
-            icon = R.drawable.shuffle,
-            onClick = { playerConnection.player.shuffleModeEnabled = !shuffleModeEnabledInside },
-            isActive = shuffleModeEnabledInside,
-            enabled = !isListenTogetherGuest,
-            shape = middleShape,
-            modifier = Modifier.size(buttonSize),
+            icon = R.drawable.queue_music,
+            onClick = { state.expandSoft() },
+            isActive = false,
+            shape = RoundedCornerShape(999.dp),
+            modifier = Modifier.size(44.dp),
             textButtonColor = textButtonColor,
             iconButtonColor = iconButtonColor,
-            iconSize = iconSize,
+            iconSize = 23.dp,
             textBackgroundColor = TextBackgroundColor,
-            playerBackground = playerBackground
+            playerBackground = playerBackground,
+            contentDescription = "Queue",
           )
-
-          PlayerQueueButton(
-            icon =
-              when (repeatMode) {
-                Player.REPEAT_MODE_ALL -> R.drawable.repeat
-                Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
-                else -> R.drawable.repeat
-              },
-            onClick = { playerConnection.player.toggleRepeatMode() },
-            isActive = repeatMode != Player.REPEAT_MODE_OFF,
-            enabled = !isListenTogetherGuest,
-            shape = repeatShape,
-            modifier = Modifier.size(buttonSize),
-            textButtonColor = textButtonColor,
-            iconButtonColor = iconButtonColor,
-            iconSize = iconSize,
-            textBackgroundColor = TextBackgroundColor,
-            playerBackground = playerBackground
-          )
-
-          Spacer(modifier = Modifier.weight(1f))
-
-          Box(
-            modifier =
-              Modifier.size(buttonSize).clip(CircleShape).background(textButtonColor).clickable {
-                menuState.show {
-                  PlayerMenu(
-                    mediaMetadata = mediaMetadata,
-                    navController = navController,
-                    playerBottomSheetState = playerBottomSheetState,
-                    onShowDetailsDialog = {
-                      mediaMetadata?.id?.let { bottomSheetPageState.show { ShowMediaInfo(it) } }
-                    },
-                    onDismiss = menuState::dismiss
-                  )
-                }
-              },
-            contentAlignment = Alignment.Center
-          ) {
-            Icon(
-              painter = painterResource(id = R.drawable.more_vert),
-              contentDescription = null,
-              modifier = Modifier.size(iconSize),
-              tint = iconButtonColor
-            )
-          }
         }
       } else {
 
@@ -1357,56 +1327,50 @@ private fun PlayerQueueButton(
   iconButtonColor: Color,
   iconSize: androidx.compose.ui.unit.Dp,
   textBackgroundColor: Color,
-  playerBackground: PlayerBackgroundStyle
+  playerBackground: PlayerBackgroundStyle,
+  contentDescription: String? = null,
 ) {
-  val buttonModifier = Modifier.clip(shape).clickable(enabled = enabled, onClick = onClick)
-
   val alphaFactor = if (enabled) 1f else 0.35f
+  val containerColor =
+    if (isActive) textButtonColor.copy(alpha = 0.2f) else Color.Transparent
 
   val appliedModifier =
-    if (isActive) {
-      modifier.then(buttonModifier.background(textButtonColor)).alpha(alphaFactor)
-    } else {
-      modifier
-        .then(
-          buttonModifier.border(
-            width = 1.dp,
-            color = textButtonColor.copy(alpha = 0.3f),
-            shape = shape
-          )
-        )
-        .alpha(alphaFactor)
-    }
+    modifier
+      .clip(shape)
+      .background(containerColor)
+      .clickable(enabled = enabled, onClick = onClick)
+      .alpha(alphaFactor)
 
   Box(modifier = appliedModifier, contentAlignment = Alignment.Center) {
     if (text != null) {
       Text(
         text = text,
-        color = iconButtonColor.copy(alpha = if (enabled) 1f else 0.6f),
-        fontSize = 10.sp,
+        color = if (isActive) textButtonColor else textBackgroundColor.copy(alpha = 0.85f),
+        fontSize = 11.sp,
+        fontWeight = FontWeight.SemiBold,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().basicMarquee()
+        modifier = Modifier.padding(horizontal = 8.dp).basicMarquee()
       )
     } else {
       val baseTint =
         if (isActive) {
-          iconButtonColor
+          textButtonColor
         } else {
           when (playerBackground) {
             PlayerBackgroundStyle.BLUR,
             PlayerBackgroundStyle.GRADIENT,
             PlayerBackgroundStyle.GLOW_ANIMATED,
             PlayerBackgroundStyle.APPLE_MUSIC,
-            PlayerBackgroundStyle.LIVE_MESH, PlayerBackgroundStyle.LIQUID_GLASS -> Color.White
-            PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+            PlayerBackgroundStyle.LIVE_MESH, PlayerBackgroundStyle.LIQUID_GLASS -> Color.White.copy(alpha = 0.78f)
+            PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
           }
         }
       val finalTint = if (enabled) baseTint else baseTint.copy(alpha = 0.5f)
       Icon(
         painter = painterResource(id = icon),
-        contentDescription = null,
+        contentDescription = contentDescription,
         modifier = Modifier.size(iconSize),
         tint = finalTint
       )

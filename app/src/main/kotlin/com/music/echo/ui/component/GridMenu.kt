@@ -122,7 +122,7 @@ fun LazyGridScope.DownloadGridMenu(
     Download.STATE_QUEUED,
     Download.STATE_DOWNLOADING -> {
       GridMenuItem(
-        icon = { CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp) },
+        icon = { echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(24.dp), size = 24.dp) },
         title = R.string.downloading,
         onClick = onRemoveDownload
       )

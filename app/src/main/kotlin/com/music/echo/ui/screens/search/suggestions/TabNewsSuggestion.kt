@@ -80,11 +80,7 @@ fun SuggestionsTabContent(
     onRefresh = { viewModel.refresh(regionCode, force = true) },
     state = pullToRefreshState,
     indicator = {
-      PullToRefreshDefaults.LoadingIndicator(
-        state = pullToRefreshState,
-        isRefreshing = isManualLoading,
-        modifier = Modifier.align(Alignment.TopCenter),
-      )
+      echo.music.iad1tya.ui.theme.TunevyaPullToRefreshIndicator(state = pullToRefreshState, isRefreshing = isManualLoading, modifier = Modifier.align(Alignment.TopCenter))
     },
     modifier = Modifier.fillMaxSize()
   ) {
@@ -102,7 +98,7 @@ fun SuggestionsTabContent(
             modifier = Modifier.fillMaxWidth().height(300.dp),
             contentAlignment = Alignment.Center
           ) {
-            CircularWavyProgressIndicator()
+            echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(size = 44.dp)
           }
         }
       }
@@ -357,7 +353,7 @@ fun TrendingAppleMusicSection(
                   contentScale = ContentScale.Crop,
                   loading = {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                      LoadingIndicator()
+                      echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(size = 40.dp)
                     }
                   },
                   modifier = Modifier.clip(RoundedCornerShape(12.dp)).size(52.dp)
@@ -460,7 +456,7 @@ fun TopArtistsSection(artists: List<SuggestionArtist>, onArtistClick: (Suggestio
               contentScale = ContentScale.Crop,
               loading = {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                  LoadingIndicator()
+                  echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(size = 40.dp)
                 }
               },
               modifier =
@@ -541,7 +537,7 @@ fun TrendingAlbumsSection(
               contentScale = ContentScale.Crop,
               loading = {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                  LoadingIndicator()
+                  echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(size = 40.dp)
                 }
               },
               modifier =

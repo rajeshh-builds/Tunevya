@@ -797,10 +797,7 @@ private fun LocalSongScanSheet(
             horizontalArrangement = Arrangement.Center,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
           ) {
-            CircularWavyProgressIndicator(
-              modifier = Modifier.size(24.dp),
-              color = MaterialTheme.colorScheme.primary,
-            )
+            echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(24.dp), size = 24.dp)
             Spacer(modifier = Modifier.width(14.dp))
             Text(
               text = stringResource(R.string.scanning_device),
@@ -1040,10 +1037,7 @@ private fun LocalSongScanSheet(
             modifier = Modifier.fillMaxWidth(),
           ) {
             if (isScanning) {
-              CircularWavyProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-              )
+              echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(20.dp), size = 20.dp)
             } else {
               Icon(
                 painter =

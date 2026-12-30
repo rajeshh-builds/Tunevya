@@ -272,7 +272,7 @@ fun OnlinePlaylistScreen(
               modifier = Modifier.fillMaxWidth().padding(32.dp),
               contentAlignment = Alignment.Center
             ) {
-              ContainedLoadingIndicator()
+              echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(size = 52.dp)
             }
           }
         }
@@ -360,7 +360,7 @@ fun OnlinePlaylistScreen(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 contentAlignment = Alignment.Center
               ) {
-                ContainedLoadingIndicator()
+                echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(size = 52.dp)
               }
             }
           }
@@ -899,11 +899,7 @@ private fun OnlinePlaylistHeader(
               )
             }
             Download.STATE_DOWNLOADING -> {
-              CircularProgressIndicator(
-                strokeWidth = 2.dp,
-                modifier = Modifier.size(16.dp),
-                color = MaterialTheme.colorScheme.onSurface
-              )
+              echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(16.dp), size = 16.dp)
             }
             else -> {
               Icon(

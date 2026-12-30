@@ -881,13 +881,8 @@ fun HomeScreen(
     isRefreshing = isRefreshing,
     onRefresh = viewModel::refresh,
     indicator = {
-      PullToRefreshDefaults.LoadingIndicator(
-        state = pullRefreshState,
-        isRefreshing = isRefreshing,
-        modifier =
-          Modifier.align(Alignment.TopCenter)
-            .padding(LocalPlayerAwareWindowInsets.current.asPaddingValues()),
-      )
+      echo.music.iad1tya.ui.theme.TunevyaPullToRefreshIndicator(state = pullRefreshState, isRefreshing = isRefreshing, modifier = Modifier.align(Alignment.TopCenter)
+            .padding(LocalPlayerAwareWindowInsets.current.asPaddingValues()))
     }
   ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {

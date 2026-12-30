@@ -212,11 +212,7 @@ fun CreateAiPlaylistDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                   ) {
-                    CircularProgressIndicator(
-                      modifier = Modifier.size(20.dp),
-                      strokeWidth = 2.dp,
-                      color = MaterialTheme.colorScheme.primary
-                    )
+                    echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(20.dp), size = 20.dp)
                     Text(
                       text = "Fetching local weather atmosphere...",
                       style = MaterialTheme.typography.bodyMedium,
@@ -370,10 +366,7 @@ fun CreateAiPlaylistDialog(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
           ) {
-            CircularProgressIndicator(
-              color = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.padding(top = 16.dp)
-            )
+            echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.padding(top = 16.dp), size = 40.dp)
             Text(
               text = generationLog,
               style = MaterialTheme.typography.bodyMedium,

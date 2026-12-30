@@ -286,7 +286,7 @@ fun ShowMediaInfo(videoId: String) {
               modifier = Modifier.fillMaxWidth().height(100.dp),
               contentAlignment = Alignment.Center
             ) {
-              LoadingIndicator()
+              echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(size = 40.dp)
             }
           } else {
             Text(

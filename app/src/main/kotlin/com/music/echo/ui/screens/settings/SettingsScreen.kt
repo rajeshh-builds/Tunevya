@@ -112,7 +112,14 @@ fun SettingsScreen(
     TextField(
       value = searchQuery,
       onValueChange = { searchQuery = it },
-      placeholder = { Text("Search settings, lyrics, audio…") },
+      singleLine = true,
+      placeholder = {
+        Text(
+          "Search settings…",
+          maxLines = 1,
+          overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+      },
       leadingIcon = {
         Icon(
           imageVector = Icons.Rounded.Search,

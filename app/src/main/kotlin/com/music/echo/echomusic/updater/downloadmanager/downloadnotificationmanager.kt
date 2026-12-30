@@ -106,25 +106,34 @@ object DownloadNotificationManager {
   }
 
   private fun showDownloadCompleteNotification(version: String, filePath: String) {
-    val installIntent =
-      Intent(Intent.ACTION_VIEW).apply {
-        setDataAndType(
-          androidx.core.content.FileProvider.getUriForFile(
-            appContext,
-            "${appContext.packageName}.FileProvider",
-            java.io.File(filePath)
-          ),
-          "application/vnd.android.package-archive"
-        )
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-      }
+    val file = java.io.File(filePath)
+    val contentIntent =
+      if (file.exists()) {
+        runCatching {
+          val uri =
+            androidx.core.content.FileProvider.getUriForFile(
+              appContext,
+              "${appContext.packageName}.FileProvider",
+              file
+            )
+          Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          }
+        }.getOrNull()
+      } else null
+
+    val fallbackIntent =
+      appContext.packageManager.getLaunchIntentForPackage(appContext.packageName)?.apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+      } ?: Intent()
 
     val pendingIntent =
       PendingIntent.getActivity(
         appContext,
         0,
-        installIntent,
+        contentIntent ?: fallbackIntent,
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
       )
 

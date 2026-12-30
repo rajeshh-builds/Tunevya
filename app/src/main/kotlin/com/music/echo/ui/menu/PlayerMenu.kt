@@ -608,7 +608,7 @@ fun PlayerMenu(
                 Material3MenuItemData(
                   title = { Text(text = stringResource(R.string.downloading)) },
                   icon = {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                    echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(24.dp), size = 24.dp)
                   },
                   onClick = {
                     DownloadService.sendRemoveDownload(
@@ -1987,11 +1987,7 @@ fun ListenTogetherDialog(visible: Boolean, mediaMetadata: MediaMetadata?, onDism
                 horizontalArrangement = Arrangement.Center,
                 modifier = Modifier.fillMaxWidth()
               ) {
-                CircularProgressIndicator(
-                  modifier = Modifier.size(18.dp),
-                  strokeWidth = 2.dp,
-                  color = MaterialTheme.colorScheme.primary
-                )
+                echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(18.dp), size = 18.dp)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                   text = waitingForApprovalText,

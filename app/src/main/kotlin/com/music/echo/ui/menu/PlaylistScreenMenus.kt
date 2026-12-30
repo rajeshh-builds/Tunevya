@@ -54,7 +54,7 @@ fun LocalPlaylistMenu(
         Material3MenuItemData(
           title = { Text(stringResource(R.string.downloading)) },
           description = { Text(stringResource(R.string.download_in_progress_desc)) },
-          icon = { CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp) },
+          icon = { echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(24.dp), size = 24.dp) },
           onClick = {
             onDownload()
             onDismiss()
@@ -222,7 +222,7 @@ fun AutoPlaylistMenu(
         Material3MenuItemData(
           title = { Text(stringResource(R.string.downloading)) },
           description = { Text(stringResource(R.string.download_in_progress_desc)) },
-          icon = { CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp) },
+          icon = { echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(24.dp), size = 24.dp) },
           onClick = {
             onDownload()
             onDismiss()
@@ -290,7 +290,7 @@ fun TopPlaylistMenu(
         Material3MenuItemData(
           title = { Text(stringResource(R.string.downloading)) },
           description = { Text(stringResource(R.string.download_in_progress_desc)) },
-          icon = { CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp) },
+          icon = { echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(24.dp), size = 24.dp) },
           onClick = {
             onDownload()
             onDismiss()
@@ -358,7 +358,7 @@ fun CachePlaylistMenu(
         Material3MenuItemData(
           title = { Text(stringResource(R.string.downloading)) },
           description = { Text(stringResource(R.string.download_in_progress_desc)) },
-          icon = { CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp) },
+          icon = { echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(24.dp), size = 24.dp) },
           onClick = {
             onDownload()
             onDismiss()

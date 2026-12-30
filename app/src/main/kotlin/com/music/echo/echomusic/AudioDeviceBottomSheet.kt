@@ -367,11 +367,7 @@ fun AudioDeviceBottomSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier)
             modifier = Modifier.fillMaxWidth().padding(32.dp),
             contentAlignment = Alignment.Center
           ) {
-            CircularProgressIndicator(
-              modifier = Modifier.size(48.dp),
-              strokeWidth = 3.dp,
-              color = MaterialTheme.colorScheme.primary
-            )
+            echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(48.dp), size = 48.dp)
           }
         }
         errorMessage != null -> {

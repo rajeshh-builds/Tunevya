@@ -841,10 +841,7 @@ fun LocalPlaylistScreen(
                 )
             ) {
               if (isSyncing) {
-                androidx.compose.material3.CircularProgressIndicator(
-                  modifier = Modifier.padding(12.dp),
-                  strokeWidth = 2.dp
-                )
+                echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.padding(12.dp), size = 24.dp)
               } else {
                 Icon(
                   painter = painterResource(R.drawable.sync),

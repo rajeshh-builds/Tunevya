@@ -752,7 +752,7 @@ fun AlbumScreen(
           modifier = Modifier.fillMaxWidth().padding(32.dp),
           contentAlignment = Alignment.Center
         ) {
-          ContainedLoadingIndicator()
+          echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(size = 52.dp)
         }
       }
     }

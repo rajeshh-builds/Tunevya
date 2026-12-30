@@ -115,10 +115,7 @@ fun AiModifyPlaylistDialog(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
           ) {
-            CircularProgressIndicator(
-              color = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.padding(top = 16.dp)
-            )
+            echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.padding(top = 16.dp), size = 40.dp)
             val latestLog = logs.split("\n").firstOrNull { it.isNotBlank() } ?: "Processing..."
             Text(
               text = latestLog,

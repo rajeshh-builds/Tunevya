@@ -448,11 +448,7 @@ fun AccountSettingsScreen(
             enabled = !isLoading
           ) {
             if (isLoading) {
-              CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.onPrimary
-              )
+              echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(20.dp), size = 20.dp)
             } else {
               Text(
                 if (mode == TunevyaAuthMode.SIGN_IN) {

@@ -37,8 +37,8 @@ android {
     applicationId = "echo.music.listen"
     minSdk = 26
     targetSdk = 35
-    versionCode = 173
-    versionName = "1.6.2"
+    versionCode = 174
+    versionName = "1.6.3"
     val supportUpiId = project.findProperty("SUPPORT_UPI_ID")?.toString().orEmpty()
     buildConfigField("String", "SUPPORT_UPI_ID", "\"${supportUpiId.replace("\"", "\\\"")}\"")
 

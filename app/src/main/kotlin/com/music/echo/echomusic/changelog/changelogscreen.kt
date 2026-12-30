@@ -335,11 +335,7 @@ fun ChangelogScreen(
               }
             }
             if (isFetchingOldReleases) {
-              CircularProgressIndicator(
-                modifier = Modifier.padding(start = 8.dp).size(24.dp),
-                strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.primary
-              )
+              echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.padding(start = 8.dp).size(24.dp), size = 24.dp)
             }
           }
         }
@@ -495,10 +491,7 @@ fun ChangelogScreen(
           scaleY = scaleFraction()
         }
       ) {
-        PullToRefreshDefaults.LoadingIndicator(
-          state = pullToRefreshState,
-          isRefreshing = isRefreshing
-        )
+        echo.music.iad1tya.ui.theme.TunevyaPullToRefreshIndicator(state = pullToRefreshState, isRefreshing = isRefreshing)
       }
     }
   }

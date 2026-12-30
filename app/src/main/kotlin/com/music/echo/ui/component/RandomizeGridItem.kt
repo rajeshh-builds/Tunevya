@@ -95,10 +95,7 @@ fun RandomizeGridItem(isLoading: Boolean, onClick: () -> Unit, modifier: Modifie
     )
 
     Box(modifier = Modifier.alpha(loadingAlpha)) {
-      LoadingIndicator(
-        modifier = Modifier.size(48.dp),
-        color = MaterialTheme.colorScheme.onSurface,
-      )
+      echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(48.dp), size = 48.dp)
     }
   }
 }

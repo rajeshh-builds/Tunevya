@@ -139,7 +139,7 @@ fun CommentSheet(videoId: String, onDismiss: () -> Unit) {
             modifier = Modifier.fillMaxWidth().height(300.dp),
             contentAlignment = Alignment.Center
           ) {
-            CircularWavyProgressIndicator()
+            echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(size = 44.dp)
           }
         }
         (isError || comments.isEmpty()) && !isLoading -> {
@@ -200,7 +200,7 @@ fun CommentSheet(videoId: String, onDismiss: () -> Unit) {
                         modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
                         contentAlignment = Alignment.Center
                       ) {
-                        CircularWavyProgressIndicator(modifier = Modifier.size(32.dp))
+                        echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(32.dp), size = 32.dp)
                       }
                     }
                   }
@@ -413,7 +413,7 @@ fun CommentDetailPane(thread: CommentThreadRenderer, onBack: () -> Unit) {
             contentAlignment = Alignment.Center
           ) {
             if (isLoadingReplies) {
-              CircularWavyProgressIndicator(modifier = Modifier.size(24.dp))
+              echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(24.dp), size = 24.dp)
             }
           }
 

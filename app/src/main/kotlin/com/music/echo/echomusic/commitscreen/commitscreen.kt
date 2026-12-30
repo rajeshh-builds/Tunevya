@@ -323,7 +323,7 @@ fun CommitScreen(navController: NavController, scrollBehavior: TopAppBarScrollBe
           scaleY = scaleFraction()
         }
       ) {
-        PullToRefreshDefaults.LoadingIndicator(state = pullToRefreshState, isRefreshing = isLoading)
+        echo.music.iad1tya.ui.theme.TunevyaPullToRefreshIndicator(state = pullToRefreshState, isRefreshing = isLoading)
       }
     }
   }

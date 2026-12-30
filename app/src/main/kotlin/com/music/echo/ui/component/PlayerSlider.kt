@@ -11,12 +11,85 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+
+/** Modern slim Tunevya scrubber track with emerald gradient fill and responsive glowing thumb. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TunevyaScrubberTrack(
+  sliderState: SliderState,
+  isActive: Boolean,
+  modifier: Modifier = Modifier,
+  activeColor: Color = Color(0xFF49E5B4),
+  inactiveColor: Color = Color.White.copy(alpha = 0.18f),
+  trackHeight: Dp = 3.5.dp,
+  thumbRadius: Dp = 6.dp,
+) {
+  val valueRange = sliderState.valueRange
+  val span = valueRange.endInclusive - valueRange.start
+  val fraction =
+    if (span <= 0f) 0f
+    else ((sliderState.value - valueRange.start) / span).coerceIn(0f, 1f)
+
+  Canvas(modifier.fillMaxWidth().height(24.dp)) {
+    val isRtl = layoutDirection == LayoutDirection.Rtl
+    val y = size.height / 2f
+    val pad = thumbRadius.toPx().coerceAtLeast(8.dp.toPx())
+    val startX = if (isRtl) size.width - pad else pad
+    val endX = if (isRtl) pad else size.width - pad
+    val strokePx = trackHeight.toPx()
+
+    drawLine(
+      color = inactiveColor,
+      start = Offset(startX, y),
+      end = Offset(endX, y),
+      strokeWidth = strokePx,
+      cap = StrokeCap.Round,
+    )
+
+    val activeEndX = startX + (endX - startX) * fraction
+    val activeBrush =
+      Brush.horizontalGradient(
+        colors = listOf(activeColor.copy(alpha = 0.85f), activeColor, Color(0xFF7CF5CF)),
+        startX = minOf(startX, activeEndX),
+        endX = maxOf(startX, activeEndX).coerceAtLeast(minOf(startX, activeEndX) + 1f),
+      )
+    if (fraction > 0f) {
+      drawLine(
+        brush = activeBrush,
+        start = Offset(startX, y),
+        end = Offset(activeEndX, y),
+        strokeWidth = strokePx,
+        cap = StrokeCap.Round,
+      )
+    }
+
+    val thumbCenter = Offset(activeEndX, y)
+    val thumbPx = thumbRadius.toPx()
+    // Soft ambient halo around thumb when scrubbing or resting
+    drawCircle(
+      color = activeColor.copy(alpha = if (isActive) 0.28f else 0.14f),
+      radius = thumbPx * (if (isActive) 1.9f else 1.45f),
+      center = thumbCenter,
+    )
+    drawCircle(
+      color = Color.White,
+      radius = thumbPx,
+      center = thumbCenter,
+    )
+    drawCircle(
+      color = activeColor,
+      radius = thumbPx * 0.45f,
+      center = thumbCenter,
+    )
+  }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

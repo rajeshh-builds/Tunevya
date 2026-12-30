@@ -584,11 +584,7 @@ fun RingtoneTrimmerDialog(
         ) {
           Box(contentAlignment = Alignment.Center) {
             if (isLoading) {
-              CircularProgressIndicator(
-                modifier = Modifier.size(24.dp),
-                color = Color.Black,
-                strokeWidth = 2.5.dp
-              )
+              echo.music.iad1tya.ui.theme.TunevyaLoadingIndicator(modifier = Modifier.size(24.dp), size = 24.dp)
             } else {
               Icon(
                 imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,

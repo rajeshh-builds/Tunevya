@@ -27,10 +27,12 @@ import echo.music.iad1tya.echomusic.updater.ChangelogSection
  * @return An [AnnotatedString] ready for rendering in Compose [androidx.compose.material3.Text].
  */
 fun parseSimpleMarkdown(text: String, primaryColor: Color = Color.Unspecified): AnnotatedString {
-  // Strip leading bullet marker if the item itself starts with one and normalize nested markdown
+  // Strip leading bullet/blockquote markers, control chars (e.g. BEL), and normalize nested markdown
   // links (e.g. GitHub release [[user](url)](url))
   val cleanText =
     text
+      .replace("\u0007", "a")
+      .replace(Regex("^(?:>\\s*)+"), "")
       .replace(Regex("^(?:[-*+•]|\\d+\\.)\\s+"), "")
       .replace(Regex("\\[\\[([^\\]]+)\\]\\(([^)]+)\\)\\](?:\\([^)]+\\))?"), "[$1]($2)")
   val pattern =
